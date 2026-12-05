@@ -1,0 +1,22 @@
+[project]
+name = "issac-backend"
+version = "0.1.0"
+requires-python = "==3.12.*"
+dependencies = [
+    "fastapi>=0.165,<1",
+    "httpx2>=2,<3",
+    "jieba==0.42.1",
+    "pydantic>=2,<3",
+    "pydantic-ai-slim[openai]>=2.77,<3",
+    "sqlalchemy>=2,<3",
+    "uvicorn>=0.34,<1",
+]
+
+[dependency-groups]
+build = ["pyinstaller>=6,<7"]
+data = ["mwparserfromhell==0.7.2"]
+dev = ["httpx", "pytest", "ruff"]
+
+[build-system]
+requires = ["setuptools"]
+build-backend = "setuptools.build_meta"

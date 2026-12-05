@@ -1,0 +1,44 @@
+# Build outputs and tool environments
+/.tools/
+/.dev/
+/dist/
+/.vscode/
+**/node_modules/
+/.pnpm-store/
+**/.venv/
+**/__pycache__/
+**/.pytest_cache/
+**/.ruff_cache/
+*.py[cod]
+*.egg-info/
+/frontend/dist/
+/frontend/src-tauri/target/
+/frontend/src-tauri/gen/
+/backend/build/
+/backend/dist/
+
+# Local configuration and runtime data
+.env
+.env.*
+*.log
+backend.log.*
+app.db
+app.db-*
+knowledge.db
+knowledge.db-*
+chat-preview.json
+connections.json
+model-providers.json
+.connections-*.tmp
+.knowledge-*.tmp
+.preprocess-*.tmp
+**/isaac-agent-bridge/save[1-3].dat
+
+# Wiki inputs and generated data
+/data/raw/huiji/*
+!/data/raw/huiji/manifest.json
+/data/clean/
+/data/knowledge/
+
+Thumbs.db
+Desktop.ini
