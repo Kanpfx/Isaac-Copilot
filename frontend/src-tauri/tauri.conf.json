@@ -1,0 +1,51 @@
+{
+  "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
+  "productName": "Issac Agent",
+  "mainBinaryName": "Issac Agent",
+  "version": "0.1.0",
+  "identifier": "io.github.issac.agent",
+  "build": {
+    "beforeDevCommand": "corepack pnpm dev",
+    "devUrl": "http://127.0.0.1:5173",
+    "beforeBuildCommand": "corepack pnpm build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "create": false,
+        "title": "撒一把 · Isaac Copilot",
+        "width": 1100,
+        "height": 760,
+        "minWidth": 620,
+        "minHeight": 480,
+        "decorations": false,
+        "useHttpsScheme": true
+      }
+    ],
+    "security": {
+      "capabilities": ["main-window"],
+      "csp": "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; connect-src 'self' ipc: https://ipc.localhost",
+      "devCsp": "default-src 'self'; img-src 'self' data:; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' ipc: https://ipc.localhost http://ipc.localhost ws://127.0.0.1:5173"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis"],
+    "icon": ["icons/icon.ico"],
+    "resources": {
+      "../../bridge/isaac-agent-bridge/main.lua": "bridge/isaac-agent-bridge/main.lua",
+      "../../bridge/isaac-agent-bridge/metadata.xml": "bridge/isaac-agent-bridge/metadata.xml"
+    },
+    "windows": {
+      "nsis": {
+        "installMode": "currentUser",
+        "languages": ["SimpChinese"],
+        "installerIcon": "icons/icon.ico",
+        "uninstallerIcon": "icons/icon.ico"
+      }
+    },
+    "useLocalToolsDir": true
+  }
+}

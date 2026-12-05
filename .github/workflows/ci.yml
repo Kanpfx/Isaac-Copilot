@@ -1,0 +1,64 @@
+name: Windows CI
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    env:
+      COREPACK_HOME: ${{ github.workspace }}/.tools/corepack
+      UV_CACHE_DIR: ${{ github.workspace }}/.tools/uv-cache
+      UV_PYTHON_INSTALL_DIR: ${{ github.workspace }}/.tools/python
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9
+        with:
+          version: '0.13.10'
+
+      - name: Frontend checks
+        working-directory: frontend
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          corepack pnpm install --frozen-lockfile --store-dir ../.tools/pnpm-store
+          corepack pnpm format:check
+          corepack pnpm lint
+          corepack pnpm typecheck
+          corepack pnpm test
+
+      - name: Python checks
+        working-directory: backend
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          uv sync --locked --group data
+          uv run --no-sync ruff check . ../scripts/smoke-backend.py
+          uv run --no-sync ruff format --check . ../scripts/smoke-backend.py issac-backend.spec
+          uv run --no-sync pytest
+
+      - name: Rust checks
+        working-directory: frontend/src-tauri
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          rustup toolchain install stable --profile minimal --component rustfmt
+          cargo +stable fmt --check
+          cargo +stable test --locked
+
+      - name: Build Windows installer
+        run: ./scripts/windows.ps1 -Mode Package
+
+      - name: Create draft Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $installer = Get-Item -Path 'dist/*-setup.exe' -ErrorAction Stop
+          gh release create $env:GITHUB_REF_NAME $installer.FullName --verify-tag --generate-notes --draft

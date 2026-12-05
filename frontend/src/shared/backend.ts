@@ -1,0 +1,66 @@
+import type {
+  ChatEvent,
+  ChatRunResult,
+  ChatThread,
+  ReasoningMode,
+  ThreadSummary,
+  ThreadUpdate,
+} from './chat'
+import type { GameState } from './game-state'
+import type {
+  ConnectionSaveResult,
+  ConnectionSettings,
+  ConnectionUpdate,
+  DesktopSettings,
+  ModelConnectionResult,
+  ModelProbe,
+  Preferences,
+} from './settings'
+
+export type BackendStatus = { state: 'starting' | 'ready' } | { state: 'failed'; message: string }
+
+export interface DesktopArtwork {
+  dice?: string
+  player?: string
+  agent?: string
+}
+
+export type VoiceKeyEvent = 'down' | 'up' | 'cancel'
+export type Transcription = { text: string } | { error: string }
+
+export interface DesktopApi {
+  onBackendStatus(listener: (status: BackendStatus) => void): () => void
+  restartBackend(): void
+  loadArtwork(): Promise<DesktopArtwork>
+  getGameState(): Promise<GameState>
+  pingGameBridge(): Promise<GameState>
+  loadThreads(): Promise<ThreadSummary[]>
+  loadThread(threadId: string): Promise<ChatThread>
+  searchThreads(query: string): Promise<ThreadSummary[]>
+  updateThread(threadId: string, update: ThreadUpdate): Promise<ThreadSummary>
+  deleteThread(threadId: string): Promise<void>
+  loadSettings(): Promise<DesktopSettings>
+  saveSettings(settings: Preferences): Promise<DesktopSettings>
+  loadConnections(): Promise<ConnectionSettings>
+  saveConnection(update: ConnectionUpdate): Promise<ConnectionSaveResult>
+  testModelConnection(target: ModelProbe): Promise<ModelConnectionResult>
+  selectGameDirectory(): Promise<string | null>
+  sendChatMessage(
+    threadId: string,
+    id: string,
+    message: string,
+    onEvent: (event: ChatEvent) => void,
+    reasoning?: ReasoningMode,
+    webSearch?: boolean,
+  ): Promise<ChatRunResult>
+  stopChatMessage(id: string): void
+  onVoiceKey(listener: (event: VoiceKeyEvent) => void): () => void
+  transcribeVoice(audio: ArrayBuffer): Promise<Transcription>
+  cancelVoice(): void
+}
+
+declare global {
+  interface Window {
+    desktop: DesktopApi
+  }
+}

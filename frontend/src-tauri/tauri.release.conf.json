@@ -1,0 +1,8 @@
+{
+  "bundle": {
+    "resources": {
+      "../../backend/dist/issac-backend/": "backend/",
+      "../../LICENSE": "LICENSE"
+    }
+  }
+}

@@ -1,0 +1,120 @@
+{
+  "run": {
+    "game_variant": "repentance_plus",
+    "mode": "hard",
+    "seed": "ABCD EFGH",
+    "floor": {
+      "name": "Basement II",
+      "stage": 2,
+      "stage_type": 0,
+      "curses": [
+        "blind"
+      ]
+    },
+    "stats": {
+      "devil_room_chance": 50,
+      "angel_room_chance": 50,
+      "planetarium_chance": 1
+    },
+    "room": {
+      "type": "devil",
+      "type_id": 14,
+      "index": 42,
+      "is_clear": true,
+      "enemies": [],
+      "pickups": [
+        {
+          "variant": 100,
+          "subtype": 1,
+          "price": -1,
+          "option_group_id": 0
+        },
+        {
+          "variant": 100,
+          "subtype": null,
+          "price": -2,
+          "option_group_id": 0
+        }
+      ]
+    },
+    "item_pool": {
+      "pool_type": 3
+    }
+  },
+  "players": [
+    {
+      "player_id": 0,
+      "character": {
+        "id": 0,
+        "name": "Isaac"
+      },
+      "health": {
+        "red_hearts": 2.5,
+        "red_heart_containers": 3,
+        "soul_hearts": 2,
+        "black_hearts": 0.5,
+        "bone_hearts": 0,
+        "golden_hearts": 0,
+        "eternal_hearts": 0,
+        "rotten_hearts": 0,
+        "broken_hearts": 0,
+        "extra_lives": 0
+      },
+      "resources": {
+        "coins": 8,
+        "keys": 2,
+        "bombs": 1
+      },
+      "stats": {
+        "damage": 3.5,
+        "tears_per_second": 2.73,
+        "movement_speed": 1,
+        "tear_range": 6.5,
+        "shot_speed": 1,
+        "luck": 0
+      },
+      "inventory": {
+        "passive_collectibles": [
+          {
+            "id": 1,
+            "count": 1
+          }
+        ],
+        "active_slots": [
+          {
+            "slot": "primary",
+            "id": 105,
+            "charge": 2,
+            "battery_charge": 0
+          }
+        ],
+        "trinkets": [
+          {
+            "slot": 0,
+            "id": 12,
+            "golden": false
+          }
+        ],
+        "pocket_items": [
+          {
+            "slot": 0,
+            "type": "card",
+            "id": 1
+          },
+          {
+            "slot": 1,
+            "type": "rune",
+            "id": 33
+          },
+          {
+            "slot": 2,
+            "type": "pill",
+            "id": 3,
+            "identified": false,
+            "effect_id": null
+          }
+        ]
+      }
+    }
+  ]
+}

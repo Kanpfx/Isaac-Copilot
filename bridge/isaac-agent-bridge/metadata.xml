@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<metadata>
+    <name>Isaac Agent Bridge</name>
+    <directory>isaac-agent-bridge</directory>
+    <description>Responds to the desktop assistant's requests for the current run.</description>
+    <version>0.1.0</version>
+</metadata>

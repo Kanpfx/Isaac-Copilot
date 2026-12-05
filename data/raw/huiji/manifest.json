@@ -1,0 +1,64 @@
+{
+  "source": "https://isaac.huijiwiki.com",
+  "version": "0.1",
+  "file_count": 42,
+  "data": {
+    "format": "mixed",
+    "file_count": 21,
+    "enabled": [
+      {"file": "Data/enabled/Data_Achievement.tabx", "format": "tabx", "bytes": 171218, "description": "成就名称、解锁条件和奖励。"},
+      {"file": "Data/enabled/Data_Babies.tabx", "format": "tabx", "bytes": 126138, "description": "合作模式宝宝的名称、说明、皮肤和解锁成就。"},
+      {"file": "Data/enabled/Data_Challenge.tabx", "format": "tabx", "bytes": 10750, "description": "挑战的起始角色与道具、目标、特殊规则和关联成就。"},
+      {"file": "Data/enabled/Data_Character.tabx", "format": "tabx", "bytes": 15481, "description": "角色名称、初始血量和属性、长子名分效果及解锁条件。"},
+      {"file": "Data/enabled/Data_Encounter.tabx", "format": "tabx", "bytes": 70367, "description": "特殊房间的模式、楼层、房型、布局、权重和内容。"},
+      {"file": "Data/enabled/Data_Entity.tabx", "format": "tabx", "bytes": 229484, "description": "实体类型、变体、子类型、生命值、图鉴和掉落。"},
+      {"file": "Data/enabled/Data_Item.tabx", "format": "tabx", "bytes": 325000, "description": "道具、饰品、卡牌、符文和胶囊的名称、ID、效果及相关属性。"},
+      {"file": "Data/enabled/Data_ItemKeywords.tabx", "format": "tabx", "bytes": 62859, "description": "Wiki 条目的别名、拼音索引、颜色标签和备注。"},
+      {"file": "Data/enabled/Data_Itempool.xml", "format": "xml", "bytes": 106689, "description": "按池分组的道具 ID、权重、递减量和移除阈值。"},
+      {"file": "Data/enabled/Data_Itempool_ab.tabx", "format": "tabx", "bytes": 27765, "description": "胎衣版道具池成员和权重。"},
+      {"file": "Data/enabled/Data_Itempool_abp.tabx", "format": "tabx", "bytes": 34426, "description": "胎衣+版道具池成员和权重。"},
+      {"file": "Data/enabled/Data_Itempool_rb.tabx", "format": "tabx", "bytes": 12399, "description": "重生版道具池成员和权重。"},
+      {"file": "Data/enabled/Data_Itempool_rep.tabx", "format": "tabx", "bytes": 54854, "description": "忏悔版道具池成员和权重。"},
+      {"file": "Data/enabled/Data_Itempool_repp.tabx", "format": "tabx", "bytes": 57060, "description": "忏悔+版道具池成员和权重。"},
+      {"file": "Data/enabled/Data_Locusts.tabx", "format": "tabx", "bytes": 69260, "description": "道具对应的蝗虫数量、速度、伤害倍率和触发效果。"},
+      {"file": "Data/enabled/Data_Rooms.htm", "format": "html", "bytes": 171895, "description": "房间数据的索引和统计，含房间 JSON 子页链接。"},
+      {"file": "Data/enabled/Data_Wisps.tabx", "format": "tabx", "bytes": 21025, "description": "魂火的关联道具、生命值、伤害和外观。"}
+    ],
+    "unenable": [
+      {"file": "Data/Data_CharaCostume.tabx", "format": "tabx", "bytes": 43952, "description": "角色外观贴图和配色。"},
+      {"file": "Data/Data_Costumes2.tabx", "format": "tabx", "bytes": 56091, "description": "装扮 ID、动画路径和外观覆盖参数。"},
+      {"file": "Data/Data_EntityForRoomRender.tabx", "format": "tabx", "bytes": 129588, "description": "房间渲染用的实体图像、缩放、偏移和层级。"},
+      {"file": "Data/Data_Itempool.json", "format": "json", "bytes": 120684, "description": "JSON 版道具池配置，含成员和权重。"}
+    ]
+  },
+  "xml": {
+    "format": "mediawiki-xml",
+    "file_count": 21,
+    "export_version": "0.11",
+    "page_count": 1322,
+    "unique_page_count": 1305,
+    "files": [
+      {"file": "XML/人物.xml", "page_count": 34, "description": "可游玩人物及堕化角色的初始配置和专属机制。"},
+      {"file": "XML/头目.xml", "page_count": 1, "description": "按章节整理的头目总览。"},
+      {"file": "XML/属性.xml", "page_count": 6, "description": "伤害、血量、射程、弹速、移速和隐藏属性。"},
+      {"file": "XML/怪物.xml", "page_count": 1, "description": "怪物总览，以及精英怪物类型和怪物变种。"},
+      {"file": "XML/房间.xml", "page_count": 24, "description": "常见和特殊房间，含商店、宝箱房、恶魔房、天使房和隐藏房。"},
+      {"file": "XML/效果.xml", "page_count": 1, "description": "燃烧、魅惑、中毒、减速等状态效果总览。"},
+      {"file": "XML/机制.xml", "page_count": 65, "description": "游戏模式、属性、道具池、诅咒、楼层生成、合作、回溯和通关标记等机制。"},
+      {"file": "XML/物品/卡牌.xml", "page_count": 97, "description": "按 K 编号导出的卡牌、符文及其他同类消耗品条目。"},
+      {"file": "XML/物品/可互动实体.xml", "page_count": 19, "description": "赌博机、献血机、捐款机、乞丐、忏悔室等可互动实体。"},
+      {"file": "XML/物品/地形.xml", "page_count": 1, "description": "地面、装饰、沟壑和相关生成机制总览。"},
+      {"file": "XML/物品/套装.xml", "page_count": 18, "description": "嗝屁猫、书虫、蘑菇头等套装的组成条件和效果，另含相关页面。"},
+      {"file": "XML/物品/掉落物.xml", "page_count": 14, "description": "钥匙、炸弹、箱子及其他拾取物的分类和实体条目。"},
+      {"file": "XML/物品/胶囊.xml", "page_count": 50, "description": "按 P 编号导出的胶囊效果条目。"},
+      {"file": "XML/物品/道具.xml", "page_count": 724, "description": "以 C 编号为主的道具条目，包含效果、联动和相关页面。"},
+      {"file": "XML/物品/饰品.xml", "page_count": 188, "description": "按 T 编号导出的饰品条目。"},
+      {"file": "XML/目标/挑战.xml", "page_count": 45, "description": "编号挑战的初始配置、通关目标和解锁奖励。"},
+      {"file": "XML/目标/章节.xml", "page_count": 20, "description": "章节与分支楼层条目，含各楼层特征和进入条件。"},
+      {"file": "XML/种子.xml", "page_count": 1, "description": "种子输入规则、彩蛋种子及其效果。"},
+      {"file": "XML/结局.xml", "page_count": 1, "description": "结局总览、触发条件与相关剧情。"},
+      {"file": "XML/跟班.xml", "page_count": 1, "description": "跟班实体总览，含蓝苍蝇、蓝蜘蛛等临时跟班。"},
+      {"file": "XML/障碍物.xml", "page_count": 11, "description": "石头、蜘蛛网、炸药桶、地刺、按钮等障碍物及相关模板。"}
+    ]
+  }
+}
