@@ -18,8 +18,7 @@
 <p align="center">
   <strong><a href="#快速开始">快速开始</a></strong> ·
   <a href="#功能与截图">功能与截图</a> ·
-  <a href="docs/TECHNICAL.md">技术介绍</a> ·
-  <a href="https://isaac.huijiwiki.com/">中文 Wiki</a>
+  <a href="docs/TECHNICAL.md">技术介绍</a>
 </p>
 
 <p align="center"><sub>v0.1.0 · Windows 11 x64 · Steam 版忏悔 / 忏悔+</sub></p>
@@ -33,7 +32,7 @@
 ## 功能与截图
 
 - **随局提问**。连接游戏后，助手能结合当前楼层、房间、道具和资源回答问题。比如在宝物房问「现在要不要用 D6？」。
-- **查道具和机制**。接入本地 Wiki 后可查道具、道具池和游戏机制。回答可附上 Wiki 原文链接，还能查看模型返回的思考、工具调用和用量。
+- **查道具和机制**。配置模型后可询问道具、道具池和游戏机制，也可查看模型返回的思考、工具调用和用量。
 - **在线与离线问答**。支持 DeepSeek、OpenRouter 和 OpenAI 兼容服务，也可用本机模型离线提问。DeepSeek 官方 Flash 模型支持在对话中开启联网搜索。
 - **对话偏好与语音**。可调整回答详略、交互风格、思考强度和主题。配置 DeepSeek 官方服务后，可按住快捷键说话，松开后转成文字。
 
@@ -44,14 +43,14 @@
         <img src="assets/screenshots/QA.png" width="100%" alt="战车卡与金电池的问答结果，包含 Wiki 引用和用量">
       </a>
       <br>
-      <sub>Wiki 问答与引用</sub>
+      <sub>Wiki 问答与引用（历史示例）</sub>
     </td>
     <td width="50%" align="center" valign="top">
       <a href="assets/screenshots/reasoning.png">
         <img src="assets/screenshots/reasoning.png" width="100%" alt="展开后的思考和 Wiki 检索工具调用">
       </a>
       <br>
-      <sub>思考与工具调用</sub>
+      <sub>思考与 Wiki 检索工具调用（历史示例）</sub>
     </td>
   </tr>
 </table>
@@ -109,27 +108,21 @@ DeepSeek 默认预填 `deepseek-flash`，也可点击 **+** 添加其他模型 I
 
 点击 **测试连接**。看到「Mod 已响应，连接正常」后，回到对话试着问「这局的道具适合怎么搭配？」。
 
-### 安装本地 Wiki（可选）
+### Wiki 数据使用说明
 
-使用本版本的建库工具生成 `knowledge.db`。按下方路径创建 `knowledge` 文件夹并放入数据库，然后重启应用。 [建库步骤](docs/TECHNICAL.md#从源码建库)
-
-```text
-%LOCALAPPDATA%\io.github.issac.agent\knowledge\knowledge.db
-```
-
-卸载时勾选「删除应用程序数据」，即可一并清理知识库、对话记录和模型配置。
+《以撒的结合》中文 Wiki 数据在本项目中**已明确禁止使用**。 [Wiki 数据说明](docs/TECHNICAL.md#本地-wiki)
 
 ## 许可与致谢
 
 项目代码采用 MIT 许可证。默认玩家头像裁自原版角色图，游戏美术素材权利归原权利人。 [项目许可证](LICENSE) · [以撒角色资料](https://bindingofisaacrebirth.wiki.gg/wiki/Isaac)
 
-感谢《以撒的结合》中文 Wiki 的编写者、校对者和维护者。（目前暂未取得 Wiki 授权，因此本次仅开源代码，不包含 Wiki 内容数据。） [中文 Wiki](https://isaac.huijiwiki.com/) · [Wiki 知识库来源与分发](docs/TECHNICAL.md#来源与分发)
+感谢《以撒的结合》中文 Wiki 的编写者、校对者和维护者。 [中文 Wiki](https://isaac.huijiwiki.com/)
 
 ## 贡献与后续计划
 
 欢迎通过 [Issue](https://github.com/Kanpfx/Isaac-Copilot/issues) 反馈问题和建议，也欢迎提交 Pull Request 参与项目建设。
 
-  - [ ] 取得 Wiki 数据使用许可，完善数据库，筹备多语言语料。
+  - [ ] 改造为其他有语料的 Agent 助手
   - [ ] 补充社区讨论内容：如游戏梗、策略库等。
   - [ ] 进一步完善 Agent，如添加记忆模块、主动规划模块。
   - [ ] 持续完善游戏状态识别和数据查询。
