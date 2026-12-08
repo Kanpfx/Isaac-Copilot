@@ -35,8 +35,7 @@ model-providers.json
 **/isaac-agent-bridge/save[1-3].dat
 
 # Wiki inputs and generated data
-/data/raw/huiji/*
-!/data/raw/huiji/manifest.json
+/data/raw/huiji/
 /data/clean/
 /data/knowledge/
 
