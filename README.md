@@ -108,15 +108,15 @@ DeepSeek 默认预填 `deepseek-flash`，也可点击 **+** 添加其他模型 I
 
 点击 **测试连接**。看到「Mod 已响应，连接正常」后，回到对话试着问「这局的道具适合怎么搭配？」。
 
-### Wiki 数据使用说明
+### 中文 Wiki 数据说明
 
-《以撒的结合》中文 Wiki 数据在本项目中**已明确禁止使用**。 [Wiki 数据说明](docs/TECHNICAL.md#本地-wiki)
+本仓库及发布安装包不包含或分发《以撒的结合》中文 Wiki 的条目、数据表、原始导出、清洗结果或衍生知识库。 [Wiki 数据说明](docs/TECHNICAL.md#中文-wiki-数据)
 
 ## 许可与致谢
 
 项目代码采用 MIT 许可证。默认玩家头像裁自原版角色图，游戏美术素材权利归原权利人。 [项目许可证](LICENSE) · [以撒角色资料](https://bindingofisaacrebirth.wiki.gg/wiki/Isaac)
 
-感谢《以撒的结合》中文 Wiki 的编写者、校对者和维护者。 [中文 Wiki](https://isaac.huijiwiki.com/)
+感谢《以撒的结合》中文 Wiki 的编写者、校对者和维护者。项目在资料组织和引用格式上受到中文 Wiki 的启发。 [中文 Wiki](https://isaac.huijiwiki.com/)
 
 ## 贡献与后续计划
 

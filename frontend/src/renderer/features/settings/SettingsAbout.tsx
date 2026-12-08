@@ -39,8 +39,8 @@ export function SettingsAbout() {
         <div>
           <h4>特别感谢《以撒的结合》中文 Wiki</h4>
           <p>
-            感谢每一位编写、校对和维护 Wiki 的贡献者。项目将 Wiki
-            的道具、道具池和游戏机制资料整理为本地知识库。
+            感谢 Wiki 的编写者、校对者和维护者。项目在资料组织和引用格式上受到中文 Wiki 的启发。
+            本仓库及发布安装包不包含或分发中文 Wiki 数据及其衍生知识库。
           </p>
           <div className="about-wiki-links">
             <a href="https://isaac.huijiwiki.com/" target="_blank" rel="noreferrer">
