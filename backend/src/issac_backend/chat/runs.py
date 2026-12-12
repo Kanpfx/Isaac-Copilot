@@ -20,7 +20,7 @@ from pydantic_ai.messages import (
 )
 from starlette.concurrency import run_in_threadpool
 
-from ..agent.context import TurnContext, TurnGameState
+from ..agent.context import GameConnection, TurnContext, TurnGameState
 from ..game.models import GameState, GameVariant
 from ..knowledge.text import wiki_links
 from ..settings import ModelInfo, Preferences, ReasoningMode
@@ -77,7 +77,11 @@ def _reply_sources(messages: list[ModelMessage], answer: str) -> list[ChatSource
                 ):
                     result = part.content
                     add(result.get("ref"), result.get("title") or result.get("name"))
-                    for value in result.values():
+                    values = list(result.values())
+                    attributes = result.get("attributes")
+                    if isinstance(attributes, dict):
+                        values.extend(attributes.values())
+                    for value in values:
                         if isinstance(value, str):
                             for ref in sorted(cited & wiki_links(value)):
                                 title = unquote(
@@ -203,13 +207,28 @@ class ChatRuns:
             # A thread bound to another run keeps the version recorded for that run.
             if game_run_id is None or game_run_id == active_run:
                 game_variant = live_variant or game_variant or self._directory_variant
+            connection: GameConnection
+            if game_run_id is None:
+                connection = "unbound_thread"
+            elif active_run == game_run_id:
+                connection = "available"
+            elif active_run is not None:
+                connection = "different_game_run"
+            else:
+                connection = "unavailable"
             game_state = TurnGameState(
                 partial(self._capture_game_state, game_run_id),
                 game_variant,
                 baseline=self._state_baselines.get(thread_id),
+                connection=connection,
             )
             context = TurnContext(
-                question, history, game_state, preferences, reasoning, web_search
+                question,
+                history,
+                game_state,
+                preferences,
+                reasoning,
+                web_search and self._model.web_search_available,
             )
             run = ChatRun(run_id, thread_id, context)
             self._active = run

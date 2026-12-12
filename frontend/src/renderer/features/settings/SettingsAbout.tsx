@@ -56,25 +56,15 @@ const licenseEntries = [
 const creditsCopy = {
   zh: {
     thanks: '感谢 The Binding of Isaac: Rebirth Wiki 英文站的编写者、校对者和维护者。',
-    provenance: (
-      <>
-        我们通过该站自带的 <code>Special:Export</code> 和 Cargo
-        工具手动导出条目与数据表，经清洗和结构化整理后构建本地知识库。
-      </>
-    ),
+    eidThanks: '也感谢 External Item Descriptions（EID）提供中文名称参考。',
     home: 'Wiki 首页',
     copyright: 'Wiki 版权说明',
   },
   en: {
     thanks:
       'Thank you to the writers, reviewers, and maintainers of the English-language The Binding of Isaac: Rebirth Wiki.',
-    provenance: (
-      <>
-        We manually exported articles and data tables using the wiki’s built-in{' '}
-        <code>Special:Export</code> page and Cargo tools, then cleaned and structured the material
-        to build the local knowledge base.
-      </>
-    ),
+    eidThanks:
+      'Thanks also to External Item Descriptions (EID) for helping verify Chinese item names.',
     home: 'Wiki home',
     copyright: 'Wiki copyright notice',
   },
@@ -149,7 +139,7 @@ function AboutCredits({ language }: { language: 'zh' | 'en' }) {
     <div className="about-credits-content">
       <div className="about-wiki-credit">
         <p>{copy.thanks}</p>
-        <p className="muted">{copy.provenance}</p>
+        <p className="muted">{copy.eidThanks}</p>
         <div className="about-wiki-links">
           <a href={wikiHome} target="_blank" rel="noreferrer">
             {copy.home} <ExternalLink size={13} aria-hidden="true" />

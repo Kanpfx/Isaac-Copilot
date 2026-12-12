@@ -36,6 +36,8 @@ model-providers.json
 # Wiki inputs and generated data
 /data/*
 !/data/scripts/
+/data/scripts/*
+!/data/scripts/*.py
 !/data/knowledge/
 /data/knowledge/*
 !/data/knowledge/DATA.txt

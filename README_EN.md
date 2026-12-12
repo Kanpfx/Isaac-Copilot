@@ -40,14 +40,14 @@
   <tr>
     <td width="50%" align="center" valign="top">
       <a href="assets/screenshots/QA.png">
-        <img src="assets/screenshots/QA.png" width="90%" alt="An answer about The Chariot and the Golden Battery, with Wiki citations and usage information">
+        <img src="assets/screenshots/QA.png" width="100%" alt="An answer about The Chariot and the Golden Battery, with Wiki citations and usage information">
       </a>
       <br>
       <sub>Wiki answers and citations (historical example)</sub>
     </td>
     <td width="50%" align="center" valign="top">
       <a href="assets/screenshots/reasoning.png">
-        <img src="assets/screenshots/reasoning.png" width="90%" alt="Expanded reasoning and Wiki search tool calls">
+        <img src="assets/screenshots/reasoning.png" width="100%" alt="Expanded reasoning and Wiki search tool calls">
       </a>
       <br>
       <sub>Reasoning and Wiki search tool calls (historical example)</sub>
@@ -96,9 +96,9 @@ Adjust the theme under **设置 → 外观与资料** (Settings → Appearance &
 
 ## License and acknowledgments
 
-Thanks to the writers, reviewers, and maintainers of the English-language The Binding of Isaac: Rebirth Wiki. The project manually exported articles and data tables using the wiki's built-in `Special:Export` page and Cargo tools, then cleaned and structured the material to build the local knowledge base.
+Thanks to the writers, reviewers, and maintainers of the English-language The Binding of Isaac: Rebirth Wiki, and to External Item Descriptions (EID) for helping us verify Chinese item names.
 
-[Wiki home](https://bindingofisaacrebirth.wiki.gg/) · [Wiki copyright notice](https://bindingofisaacrebirth.wiki.gg/wiki/The_Binding_of_Isaac_Rebirth_Wiki%3ACopyrights) · [Data export, processing, and licensing](data/knowledge/DATA.txt)
+[Wiki home](https://bindingofisaacrebirth.wiki.gg/) · [Wiki copyright notice](https://bindingofisaacrebirth.wiki.gg/wiki/The_Binding_of_Isaac_Rebirth_Wiki%3ACopyrights) · [EID](https://github.com/wofsauge/External-Item-Descriptions) · [Knowledge base sources and download](data/knowledge/DATA.txt)
 
 - **Project code** is licensed under the [MIT License](LICENSE).
 - **Wiki content** is distributed separately in the database. Content the wiki has the right to license and this project's adaptations of that content are covered by the [Creative Commons Attribution-ShareAlike 4.0 International License (CC BY-SA 4.0)](https://creativecommons.org/licenses/by-sa/4.0/).

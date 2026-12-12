@@ -1,5 +1,6 @@
 import asyncio
 import json
+from itertools import pairwise
 from pathlib import Path
 
 import httpx
@@ -209,3 +210,61 @@ def test_native_search_and_local_tools_share_the_conversation(tmp_path: Path) ->
 
     asyncio.run(check())
     assert len(requests) == 2
+
+
+def test_prompt_updates_keep_the_request_prefix(tmp_path: Path) -> None:
+    requests: list[dict] = []
+
+    def respond(request: httpx2.Request) -> httpx2.Response:
+        requests.append(json.loads(request.content))
+        return completion(({"content": "Checked."}, "stop"))
+
+    async def check() -> None:
+        async with httpx2.AsyncClient(transport=httpx2.MockTransport(respond)) as sdk:
+            model = DeepSeekSearchModel(
+                "deepseek-flash",
+                provider=DeepSeekProvider(
+                    api_key="test-key", base_url="https://example.test", http_client=sdk
+                ),
+            )
+            app = create_app(data_dir=tmp_path, model=model)
+            async with httpx.AsyncClient(
+                transport=httpx.ASGITransport(app=app), base_url="http://test"
+            ) as client:
+                for turn in range(1, 5):
+                    if turn == 3:
+                        saved = await client.put(
+                            "/api/settings", json={"style": "guiding"}
+                        )
+                        assert saved.status_code == 200
+                    response = await client.post(
+                        "/api/agent/runs",
+                        json={
+                            "thread_id": "prompt",
+                            "run_id": str(turn),
+                            "reasoning": "fast",
+                            "message": f"Question {turn}",
+                        },
+                    )
+                    assert '"type":"finish"' in response.text
+
+    asyncio.run(check())
+    first, second, changed, unchanged = requests
+    assert first["tools"] == second["tools"] == changed["tools"] == unchanged["tools"]
+    baseline = first["messages"]
+    assert any("## 应用状态" in message["content"] for message in baseline)
+    assert any("## 用户偏好" in message["content"] for message in baseline)
+    for previous, following in pairwise(requests):
+        prior = previous["messages"]
+        assert following["messages"][: len(prior)] == prior
+
+    followup = second["messages"][len(baseline) :]
+    assert followup[-1] == {"role": "user", "content": "Question 2"}
+    assert len(followup) == 2
+    update = changed["messages"][len(second["messages"]) :]
+    assert {"role": "user", "content": "Question 3"} in update
+    assert sum("交流口吻：热心指导" in message["content"] for message in update) == 1
+    assert all("## 应用状态" not in message["content"] for message in update)
+    again = unchanged["messages"][len(changed["messages"]) :]
+    assert again[-1] == {"role": "user", "content": "Question 4"}
+    assert len(again) == 2

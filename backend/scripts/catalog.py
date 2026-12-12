@@ -13,7 +13,13 @@ from issac_backend.knowledge.dlc import (
     REPENTANCE_PLUS_DLC,
     SHARED_DLC,
 )
-from issac_backend.knowledge.text import link_labels, name_key, wiki_markdown
+from issac_backend.knowledge.text import (
+    ENTITY_KEY,
+    GAME_SHORT_KEY,
+    link_labels,
+    name_key,
+    wiki_markdown,
+)
 
 CARGO_FIELDS = {
     "collectible": (
@@ -25,8 +31,9 @@ CARGO_FIELDS = {
         "shop price",
         "unlocked by",
         "quote",
+        "tag",
     ),
-    "trinket": ("description", "unlocked by", "quote"),
+    "trinket": ("description", "unlocked by", "quote", "tag"),
     "pickup": (
         "type",
         "description",
@@ -82,6 +89,7 @@ SHORT_KEYS = {
     "pickup": ("k", "id"),
     "challenge": ("ch", "number"),
 }
+CURATED_KEY_PREFIXES = {"room": "r", "player": "pl"}
 BOOLEAN_FIELDS = {
     "is activated",
     "blindfolded",
@@ -105,6 +113,8 @@ class Entry:
     dlc: int | None = None
     sectionid: int | None = None
     attributes: dict = dataclass_field(default_factory=dict)
+    name_zh: str | None = None
+    aliases_zh: list[str] = dataclass_field(default_factory=list)
 
 
 def _clean_value(value, field: str):
@@ -141,6 +151,11 @@ def _attributes(kind: str, row: dict) -> dict:
                     continue
             for bit in DLC_LABELS:
                 if bitmask & bit:
+                    if field == "tag":
+                        values[bit] = list(
+                            dict.fromkeys([*values.get(bit, []), *entry])
+                        )
+                        continue
                     if bit in values and values[bit] != entry:
                         raise ValueError(
                             f"Conflicting {field} for {kind} {row['alias']}"
@@ -258,12 +273,13 @@ def _pool_section(members: dict[int, dict[str, float]]) -> str:
 
 
 def build_catalog(
-    source: Path, pages: dict[int, dict]
+    source: Path, pages: dict[int, dict], alias_path: Path
 ) -> tuple[list[Entry], dict[str, set[int]], dict[int, str]]:
     entries: list[Entry] = []
     names: dict[str, set[int]] = defaultdict(set)
     page_entries: dict[int, list[int]] = defaultdict(list)
-    by_category: dict[tuple[str, int], list[int]] = defaultdict(list)
+    by_identity: dict[tuple[str, int, str], list[int]] = defaultdict(list)
+    numbered_keys: dict[str, set[int]] = defaultdict(set)
     pool_sections = {}
     collectibles: dict[str, set[str]] = defaultdict(set)
 
@@ -271,7 +287,7 @@ def build_catalog(
         entry_id = len(entries)
         entries.append(entry)
         page_entries[entry.pageid].append(entry_id)
-        by_category[entry.kind, entry.pageid].append(entry_id)
+        by_identity[entry.kind, entry.pageid, name_key(entry.name)].append(entry_id)
         for alias in (entry.key, entry.name, *aliases):
             if alias:
                 names[name_key(alias)].add(entry_id)
@@ -296,11 +312,13 @@ def build_catalog(
                         row["description"] = description
             if "#" in link:
                 _, _, fragment = link.partition("#")
+                anchor = f'<a id="{fragment.replace(" ", "_")}"></a>'
                 sectionid = next(
                     (
                         s["sectionid"]
                         for s in page["sections"]
-                        if name_key(s["title"]) == name_key(fragment)
+                        if anchor in s["markdown"]
+                        or name_key(s["title"]) == name_key(fragment)
                     ),
                     sectionid,
                 )
@@ -314,35 +332,58 @@ def build_catalog(
                     bit: len(items) for bit, items in members.items()
                 }
                 pool_sections[pageid] = _pool_section(members)
-            register(
+            entry_id = register(
                 Entry(pageid, name, key, kind, dlc, sectionid, _attributes(kind, row)),
                 link if "#" not in link else "",
                 CARD_NUMBER.sub("", name) if kind == "pickup" else "",
             )
+            if kind == "entity":
+                entity_key = (
+                    f"{row.get('id')}.{row.get('variant')}.{row.get('subtype')}"
+                )
+                if ENTITY_KEY.fullmatch(entity_key):
+                    numbered_keys[entity_key].add(entry_id)
 
     for entry in _pill_entries(pages):
         register(entry)
 
-    alias_keys: list[tuple[int, str]] = []
-    alias_path = source / "item_aliases.jsonl"
-    alias_fields = {"key", "name_zh", "name_en", "category", "pageid"}
-    for line_number, line in enumerate(
-        alias_path.read_text(encoding="utf-8").splitlines(), start=1
-    ):
-        if not line.strip():
-            continue
-        row = json.loads(line)
-        if not isinstance(row, dict) or row.keys() != alias_fields:
-            raise ValueError(f"Invalid alias fields at {alias_path.name}:{line_number}")
+    alias_rows: dict[int, tuple[str, dict]] = {}
+    for location, row in _alias_rows(alias_path):
         kind, pageid, name = row["category"], row["pageid"], row["name_en"]
-        category_entries = by_category[kind, pageid]
-        matches = set(category_entries) & names[name_key(name)]
+        normalized_name = name_key(name)
+        matches = by_identity[kind, pageid, normalized_name]
         if len(matches) == 1:
-            entry_id = next(iter(matches))
-        elif kind in ("collectible", "room", "mode") and not matches:
+            entry_id = matches[0]
+        elif (
+            not matches
+            and kind == "player"
+            and row["key"] == "pl39"
+            and normalized_name == "tainted jacob (ghostly)"
+            and len(by_identity["player", pageid, "tainted jacob"]) == 1
+        ):
+            sectionid = next(
+                (
+                    section["sectionid"]
+                    for section in pages[pageid]["sections"]
+                    if "`restart 39`" in section["markdown"]
+                ),
+                None,
+            )
+            if sectionid is None:
+                raise ValueError(f"Alias has no verified section at {location}")
+            entry_id = register(Entry(pageid, name, name, kind, sectionid=sectionid))
+        elif (
+            not matches
+            and pageid in pages
+            and (
+                kind in ("collectible", "room", "mode")
+                or kind in ("page", "player")
+                and name_key(pages[pageid]["title"]) == normalized_name
+            )
+        ):
             page = pages[pageid]
             sectionid = None
-            if name_key(page["title"]) != name_key(name):
+            if name_key(page["title"]) != normalized_name:
                 sectionid = next(
                     (
                         s["sectionid"]
@@ -353,12 +394,15 @@ def build_catalog(
                     None,
                 )
                 if sectionid is None:
-                    raise ValueError(f"Alias has no verified page or section: {row}")
+                    raise ValueError(
+                        f"Alias has no verified page or section at {location}"
+                    )
             entry_id = register(Entry(pageid, name, name, kind, sectionid=sectionid))
         else:
-            raise ValueError(f"Alias has no unique target: {row}")
-        names[name_key(row["name_zh"])].add(entry_id)
-        alias_keys.append((entry_id, row["key"]))
+            raise ValueError(f"Alias has no unique target at {location}")
+        if entry_id in alias_rows:
+            raise ValueError(f"Duplicate alias target at {location}")
+        alias_rows[entry_id] = (location, row)
 
     for pageid, page in pages.items():
         title = page["title"]
@@ -366,14 +410,41 @@ def build_catalog(
         targets = page_entries[pageid]
         if title_entries.intersection(targets):
             continue
-        if len(targets) == 1:
+        if len(targets) == 1 and entries[targets[0]].sectionid is None:
             title_entries.add(targets[0])
         else:
             register(Entry(pageid, title, title, "page"))
 
+    for entry_id, (location, row) in alias_rows.items():
+        entry = entries[entry_id]
+        key = row["key"]
+        prefix = CURATED_KEY_PREFIXES.get(entry.kind)
+        if prefix and key.startswith(prefix) and GAME_SHORT_KEY.fullmatch(key):
+            numbered_keys[key].add(entry_id)
+            if entry.kind == "player" and "+" not in key:
+                for attributes in entry.attributes.values():
+                    attributes.pop("id", None)
+                entry.attributes.setdefault(SHARED_DLC, {})["id"] = int(
+                    key[len(prefix) :]
+                )
+        entry.name_zh = row["name_zh"]
+        entry.aliases_zh = row["aliases_zh"]
+        for alias in (entry.name_zh, *row["aliases_en"], *row["aliases_zh"]):
+            if alias is None:
+                continue
+            normalized = name_key(alias)
+            if (
+                GAME_SHORT_KEY.fullmatch(normalized) or ENTITY_KEY.fullmatch(normalized)
+            ) and normalized != entry.key:
+                raise ValueError(
+                    f"Alias {alias!r} uses a reserved game key at {location}"
+                )
+            names[normalized].add(entry_id)
     for entry_id, entry in enumerate(entries):
         if len(names[name_key(entry.key)]) == 1:
             continue
+        if GAME_SHORT_KEY.fullmatch(name_key(entry.key)):
+            raise ValueError(f"Conflicting game key {entry.key!r} for {entry.name}")
         title = pages[entry.pageid]["title"]
         if names[name_key(title)] == {entry_id}:
             entry.key = title
@@ -385,10 +456,58 @@ def build_catalog(
             entry.key = key
             targets.add(entry_id)
 
-    for entry_id, key in alias_keys:
+    # Keep the name-based lookup keys as aliases after assigning canonical numbers.
+    for key, targets in numbered_keys.items():
+        if names[key] - targets or (len(targets) > 1 and GAME_SHORT_KEY.fullmatch(key)):
+            raise ValueError(f"Conflicting numbered key {key!r}")
+        names[key].update(targets)
+        if len(targets) == 1:
+            entries[next(iter(targets))].key = key
+
+    for entry_id, (location, row) in alias_rows.items():
+        key = row["key"]
         expected = entries[entry_id].key
         if key != expected:
             raise ValueError(
-                f"Invalid alias key {key!r} in {alias_path.name}, expected {expected!r}"
+                f"Invalid alias key {key!r} at {location}, expected {expected!r}"
             )
     return entries, names, pool_sections
+
+
+def _alias_rows(path: Path):
+    fields = {
+        "key",
+        "name_en",
+        "name_zh",
+        "category",
+        "pageid",
+        "aliases_en",
+        "aliases_zh",
+    }
+    with path.open(encoding="utf-8") as file:
+        for line_number, line in enumerate(file, start=1):
+            if not line.strip():
+                continue
+            location = f"{path.name}:{line_number}"
+            try:
+                row = json.loads(line)
+            except json.JSONDecodeError as error:
+                raise ValueError(f"Invalid alias JSON at {location}") from error
+            if not isinstance(row, dict) or row.keys() != fields:
+                raise ValueError(f"Invalid alias fields at {location}")
+            for field in ("key", "name_en", "category", "name_zh"):
+                value = row[field]
+                if field == "name_zh" and value is None:
+                    continue
+                if not isinstance(value, str) or not name_key(value):
+                    raise ValueError(f"Invalid {field} at {location}")
+            if type(row["pageid"]) is not int or row["pageid"] <= 0:
+                raise ValueError(f"Invalid pageid at {location}")
+            for field in ("aliases_en", "aliases_zh"):
+                values = row[field]
+                if not isinstance(values, list) or any(
+                    not isinstance(value, str) or not name_key(value)
+                    for value in values
+                ):
+                    raise ValueError(f"Invalid {field} at {location}")
+            yield location, row

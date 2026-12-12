@@ -1,55 +1,57 @@
 Isaac Copilot Wiki Data
 
-Data export, processing, and attribution
+1. Download and installation
 
-The articles and Cargo data in this database come from The Binding of Isaac:
-Rebirth Wiki, the English-language community wiki hosted by wiki.gg. We thank
-the wiki's writers, reviewers, and maintainers. The original articles and their
-revision histories identify the contributors. Article references in the database
-resolve to their source pages on the wiki.
+Install the database in Isaac Copilot under Settings > Game & Data, or
+download knowledge.zip from GitHub Releases.
+https://github.com/Kanpfx/Isaac-Copilot/releases
 
-On December 10, 2026, the Isaac Copilot project manually exported the selected
-wiki pages through the site's MediaWiki Special:Export page and exported the
-associated Cargo tables using the site's built-in Cargo export tools. The
-project cleaned and organized the records, normalized the fields, and converted
-the article text from wikitext to Markdown. The resulting sections and
-structured records were packaged as a SQLite database for retrieval-augmented
-generation (RAG).
+2. Data sources and processing
 
-Isaac Copilot runs BM25 full-text search locally and uses retrieved records or
-excerpts as context for generating answers. The Isaac Copilot project uses the
-database solely for retrieval and inference. It does not use the database or
-its contents to train or fine-tune AI models.
+On December 10, 2026, selected pages and related Cargo tables were manually
+exported from the English wiki for The Binding of Isaac: Rebirth using
+Special:Export and the built-in Cargo export tools.
 
-When a remote model is used, any retrieved material included in the request is
-sent to the configured model service. The provider's terms and data policies
-apply to those requests.
+The data was cleaned, fields standardized, and wikitext converted to Markdown.
+Chinese item names were checked against External Item Descriptions (EID)
+for accuracy and disambiguation. The SQLite database contains article sections,
+structured records, and an index of English and Chinese names and aliases.
 
-License and copyright
+- Wiki page export
+  https://bindingofisaacrebirth.wiki.gg/wiki/Special:Export
+- Cargo export documentation
+  https://www.mediawiki.org/wiki/Extension:Cargo/Exporting_data
 
-The wiki content that the wiki may lawfully license and Isaac Copilot's
-adaptations of that content are distributed under the Creative Commons
-Attribution-ShareAlike 4.0 International license (CC BY-SA 4.0). Redistribution
-of that material must follow the license's attribution and ShareAlike terms.
-The Binding of Isaac: Rebirth and its game materials remain the intellectual
-property of their respective rights holders. The wiki's copyright notice
-describes the scope of its license.
+3. Data use
 
-Isaac Copilot's source code is licensed separately under the MIT License.
+Isaac Copilot runs BM25 full-text searches locally and provides relevant
+records and excerpts to the model as context for its answers. The data is
+used only for retrieval and inference, never for training or fine-tuning.
 
-Official references
+When you use a remote model, the configured provider receives any retrieved
+material included in the request. The provider's terms and data policies apply.
 
-Wiki home
+4. License and attribution
+
+Wiki content that the wiki may lawfully license and adaptations of that
+content are distributed under the Creative Commons Attribution-ShareAlike
+4.0 International license (CC BY-SA 4.0). Redistribution must comply with
+the license's attribution and ShareAlike terms.
+
+Copyright in The Binding of Isaac: Rebirth and its game assets remains with
+the respective rights holders. Isaac Copilot's source code is separately
+licensed under the MIT License.
+
+- Wiki copyright notice
+  https://bindingofisaacrebirth.wiki.gg/wiki/The_Binding_of_Isaac_Rebirth_Wiki%3ACopyrights
+- CC BY-SA 4.0 legal code
+  https://creativecommons.org/licenses/by-sa/4.0/legalcode.en
+
+5. Acknowledgments
+
+Thanks to the writers, reviewers, and maintainers of the English wiki for
+The Binding of Isaac: Rebirth. See each article's history for contributor credits.
 https://bindingofisaacrebirth.wiki.gg/
 
-Wiki copyright notice
-https://bindingofisaacrebirth.wiki.gg/wiki/The_Binding_of_Isaac_Rebirth_Wiki%3ACopyrights
-
-Creative Commons Attribution-ShareAlike 4.0 International legal code
-https://creativecommons.org/licenses/by-sa/4.0/legalcode.en
-
-Wiki page export
-https://bindingofisaacrebirth.wiki.gg/wiki/Special:Export
-
-MediaWiki Cargo export documentation
-https://www.mediawiki.org/wiki/Extension:Cargo/Exporting_data
+Thanks also to the EID contributors for their work cataloging items.
+https://github.com/wofsauge/External-Item-Descriptions

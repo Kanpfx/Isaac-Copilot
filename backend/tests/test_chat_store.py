@@ -3,6 +3,9 @@ from sqlite3 import connect
 
 import pytest
 from pydantic_ai.messages import (
+    AgentInstructionSource,
+    InstructionDeltaPart,
+    InstructionId,
     ModelMessagesTypeAdapter,
     ModelRequest,
     ModelResponse,
@@ -80,8 +83,18 @@ def test_model_history_keeps_recent_dialogue_and_compacts_tool_results(
         tool = "wiki_read" if index == 2 else "get_game_state"
         result = {"markdown": "条" * 2000} if index == 2 else {"seed": "old"}
         store.start_run(run_id, "thread", question)
+        parts: list[UserPromptPart | InstructionDeltaPart] = [UserPromptPart(question)]
+        if index == 2:
+            parts.append(
+                InstructionDeltaPart(
+                    id=InstructionId(
+                        AgentInstructionSource(), name="application_status"
+                    ),
+                    content="Connection changed.",
+                )
+            )
         messages = [
-            ModelRequest(parts=[UserPromptPart(question)]),
+            ModelRequest(parts=parts),
             ModelResponse(parts=[ToolCallPart(tool, {}, run_id)]),
             ModelRequest(parts=[ToolReturnPart(tool, result, run_id)]),
             ModelResponse(parts=[TextPart(answer)]),
@@ -110,5 +123,11 @@ def test_model_history_keeps_recent_dialogue_and_compacts_tool_results(
     ]
     assert returned.tool_name == "get_game_state"
     assert returned.content == {"status": "historical", "snapshot": None}
+    assert [
+        part.content
+        for message in history
+        for part in message.parts
+        if isinstance(part, InstructionDeltaPart)
+    ] == ["Connection changed."]
     assert len(store.thread("thread").messages) == 6
     assert len(ModelMessagesTypeAdapter.dump_json(history)) <= chat_store.HISTORY_BYTES

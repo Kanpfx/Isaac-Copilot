@@ -40,14 +40,14 @@
   <tr>
     <td width="50%" align="center" valign="top">
       <a href="assets/screenshots/QA.png">
-        <img src="assets/screenshots/QA.png" width="90%" alt="战车卡与金电池的问答结果，包含 Wiki 引用和用量">
+        <img src="assets/screenshots/QA.png" width="100%" alt="战车卡与金电池的问答结果，包含 Wiki 引用和用量">
       </a>
       <br>
       <sub>Wiki 问答与引用（历史示例）</sub>
     </td>
     <td width="50%" align="center" valign="top">
       <a href="assets/screenshots/reasoning.png">
-        <img src="assets/screenshots/reasoning.png" width="90%" alt="展开后的思考和 Wiki 检索工具调用">
+        <img src="assets/screenshots/reasoning.png" width="100%" alt="展开后的思考和 Wiki 检索工具调用">
       </a>
       <br>
       <sub>思考与 Wiki 检索工具调用（历史示例）</sub>
@@ -96,9 +96,9 @@ DeepSeek 默认预填 `deepseek-flash`。如需使用其他模型，可点击 **
 
 ## 许可与致谢
 
-感谢 The Binding of Isaac: Rebirth Wiki 英文站的编写者、校对者和维护者。项目通过该站自带的 `Special:Export` 和 Cargo 工具手动导出条目与数据表，经清洗和结构化整理后构建本地知识库。
+感谢 The Binding of Isaac: Rebirth Wiki 英文站的编写者、校对者和维护者，也感谢 External Item Descriptions（EID）提供中文名称参考。
 
-[Wiki 首页](https://bindingofisaacrebirth.wiki.gg/) · [Wiki 版权说明](https://bindingofisaacrebirth.wiki.gg/wiki/The_Binding_of_Isaac_Rebirth_Wiki%3ACopyrights) · [数据导出、处理与许可](data/knowledge/DATA.txt)
+[Wiki 首页](https://bindingofisaacrebirth.wiki.gg/) · [Wiki 版权说明](https://bindingofisaacrebirth.wiki.gg/wiki/The_Binding_of_Isaac_Rebirth_Wiki%3ACopyrights) · [EID](https://github.com/wofsauge/External-Item-Descriptions) · [知识库来源与获取](data/knowledge/DATA.txt)
 
 - **项目代码**采用 [MIT 许可证](LICENSE)。
 - **Wiki 语料**随知识库单独分发。Wiki 有权授权的内容及本项目对这些内容的改编适用[署名—相同方式共享 4.0 国际许可协议（CC BY-SA 4.0）](https://creativecommons.org/licenses/by-sa/4.0/deed.zh-hans)。

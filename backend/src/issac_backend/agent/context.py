@@ -1,11 +1,16 @@
 from asyncio import Lock
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
+from typing import Literal
 
 from pydantic_ai.messages import ModelMessage
 
 from ..game.models import DEFAULT_GAME_VARIANT, GameState, GameVariant
 from ..settings import Preferences, ReasoningMode
+
+GameConnection = Literal[
+    "available", "unbound_thread", "different_game_run", "unavailable"
+]
 
 
 @dataclass
@@ -13,6 +18,7 @@ class TurnGameState:
     request: Callable[[], Awaitable[GameState]]
     detected_variant: GameVariant | None
     baseline: GameState | None = None
+    connection: GameConnection = "unavailable"
     captured: GameState | None = field(default=None, init=False)
     _lock: Lock = field(default_factory=Lock, init=False)
 

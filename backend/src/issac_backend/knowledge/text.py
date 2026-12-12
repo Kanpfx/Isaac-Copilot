@@ -14,6 +14,8 @@ DLC = re.compile(r'<dlc\b[^>]*?\blabel="([^"]*)"[^>]*?(/?)>')
 INLINE_TAG = re.compile(r"</?(?:entity|a)\b[^>]*>|<(?:cargo|wiki-template)\b[^>]*>")
 FOOTNOTE = re.compile(r"\[\^(\d+)\]")
 WORD = re.compile(r"[^\W_]+")
+GAME_SHORT_KEY = re.compile(r"(?:(?:c|t|k|p|ch|r)[0-9]+|pl[0-9]+(?:\+[0-9]+)?)")
+ENTITY_KEY = re.compile(r"[0-9]+\.[0-9]+\.[0-9]+")
 
 
 def name_key(text: str) -> str:
@@ -53,18 +55,21 @@ def _short_link(match: re.Match[str]) -> str:
     return f"[{label}]({ref})"
 
 
-def wiki_markdown(text: str, references: dict[str, str] | None = None) -> str:
-    text = DLC.sub(
-        lambda match: f"[{match[1]}]" if match[2] else f"[{match[1]} begins]", text
-    )
-    text = re.sub(r"</dlc>|<dlc-end\b[^>]*>", "[End version note]", text)
+def wiki_markdown(
+    text: str, references: dict[str, str] | None = None, *, keep_dlc: bool = False
+) -> str:
+    if not keep_dlc:
+        text = DLC.sub(
+            lambda match: f"[{match[1]}]" if match[2] else f"[{match[1]} begins]", text
+        )
+        text = re.sub(r"</dlc>|<dlc-end\b[^>]*>", "[End version note]", text)
     text = re.sub(r"<br\s*/?>", " / ", text, flags=re.IGNORECASE)
     text = INLINE_TAG.sub("", text)
     text = URL.sub("", LINK.sub(_short_link, text))
     if references:
 
         def footnote(match: re.Match[str]) -> str:
-            note = wiki_markdown(references.get(match[1], ""))
+            note = wiki_markdown(references.get(match[1], ""), keep_dlc=keep_dlc)
             return " (Note: " + " ".join(note.split()) + ")" if note else ""
 
         text = FOOTNOTE.sub(footnote, text)

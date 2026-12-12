@@ -7,6 +7,8 @@ from typing import Literal
 
 from pydantic import TypeAdapter, ValidationError
 from pydantic_ai.messages import (
+    InstructionBaselinePart,
+    InstructionDeltaPart,
     ModelMessage,
     ModelMessagesTypeAdapter,
     ModelRequest,
@@ -300,7 +302,7 @@ class ChatStore:
             )
 
     def model_history(self, thread_id: str) -> list[ModelMessage]:
-        dialogue: list[tuple[str, bytes | None, list[ModelMessage], int]] = []
+        dialogue: list[tuple[list[ModelMessage], list[ModelMessage], int]] = []
         remaining = HISTORY_BYTES
         with self.engine.connect() as conn:
             records = conn.execute(
@@ -319,8 +321,26 @@ class ChatStore:
             )
             # Reserve room for recent dialogue before considering tool history.
             for run_id, record, question, response in records:
+                full_turn = []
+                if record is not None:
+                    try:
+                        full_turn = replay_messages(
+                            ModelMessagesTypeAdapter.validate_json(record)
+                        )
+                    except ValidationError:
+                        logger.warning(
+                            "Cannot read stored model messages run_id=%s", run_id
+                        )
+                # Keep status statements even when only the dialogue fits.
+                status_parts = [
+                    part
+                    for message in full_turn
+                    if isinstance(message, ModelRequest)
+                    for part in message.parts
+                    if isinstance(part, InstructionBaselinePart | InstructionDeltaPart)
+                ]
                 messages: list[ModelMessage] = [
-                    ModelRequest(parts=[UserPromptPart(question)])
+                    ModelRequest(parts=[UserPromptPart(question), *status_parts])
                 ]
                 if response:
                     excerpt = response[:HISTORY_REPLY_CHARS]
@@ -330,20 +350,12 @@ class ChatStore:
                 size = len(ModelMessagesTypeAdapter.dump_json(messages))
                 if size > remaining:
                     break
-                dialogue.append((run_id, record, messages, size))
+                dialogue.append((full_turn, messages, size))
                 remaining -= size
 
         turns = []
-        for run_id, record, messages, size in dialogue:
-            if record is None:
-                turns.append(messages)
-                continue
-            try:
-                full_turn = ModelMessagesTypeAdapter.validate_json(record)
-            except ValidationError:
-                logger.warning("Cannot read stored model messages run_id=%s", run_id)
-            else:
-                full_turn = replay_messages(full_turn)
+        for full_turn, messages, size in dialogue:
+            if full_turn:
                 extra = len(ModelMessagesTypeAdapter.dump_json(full_turn)) - size
                 if extra <= remaining:
                     messages = full_turn

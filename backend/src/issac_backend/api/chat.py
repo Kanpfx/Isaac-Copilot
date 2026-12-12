@@ -34,8 +34,7 @@ from pydantic_ai.usage import UsageLimits
 from sqlalchemy.exc import SQLAlchemyError
 from starlette.concurrency import run_in_threadpool
 
-from ..agent.context import TurnGameState
-from ..agent.instructions import build_game_version, build_preferences
+from ..agent.context import TurnContext
 from ..agent.models.provider import turn_model_settings
 from ..chat.runs import ChatRun, ChatRuns, DuplicateRun, RunInProgress
 from ..chat.schemas import ChatRunResult, ReplyError
@@ -147,7 +146,7 @@ def _display_events(
 
 
 async def _stream_run(
-    agent: Agent[TurnGameState, str], runs: ChatRuns, run: ChatRun
+    agent: Agent[TurnContext, str], runs: ChatRuns, run: ChatRun
 ) -> AsyncGenerator[dict[str, str]]:
     context = run.context
     part_ids: dict[int, str] = {}
@@ -155,15 +154,7 @@ async def _stream_run(
         async with agent.run_stream_events(
             context.question,
             message_history=context.message_history,
-            deps=context.game_state,
-            instructions=(
-                build_game_version(context.game_state),
-                build_preferences(
-                    context.preferences.proficiency,
-                    context.preferences.style,
-                    context.preferences.detail,
-                ),
-            ),
+            deps=context,
             model_settings=turn_model_settings(
                 agent.model, context.reasoning, context.web_search
             ),
@@ -192,7 +183,7 @@ async def _stream_run(
 
 
 def chat_router(
-    agent: Agent[TurnGameState, str],
+    agent: Agent[TurnContext, str],
     store: ChatStore,
     runs: ChatRuns,
     model: ModelInfo,

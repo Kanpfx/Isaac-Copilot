@@ -4,29 +4,27 @@ from pydantic import Field
 from pydantic_ai import RunContext
 
 from ...game.views import Section, state_view
-from ..context import TurnGameState
+from ..context import TurnContext
 
 
 async def get_game_state(
-    ctx: RunContext[TurnGameState],
+    ctx: RunContext[TurnContext],
     sections: Annotated[list[Section], Field(min_length=1, max_length=6)] | None = None,
     delta: bool = False,
 ) -> dict[str, object]:
-    """读取当前游戏状态。本轮首次调用采集快照，后续调用共用这份快照。
+    """读取当前会话关联的对局。同一轮工具调用复用一份快照。
 
     Args:
-        sections: 需要的分区，可一次选多个。省略时返回 summary（HUD 简报、模式及楼层）。
-            player 读血量、资源和面板；inventory 读主动道具、口袋物品、饰品与被动道具；
-            enemies 读可见活跃敌人的数量和分组；room 读拾取物、代价、实际房门和 X 石头；
-            map 读已揭示的楼层地图。连接来自已观察的门，当前能否通行以 room 为准。心量单位为颗。
-        delta: 默认 false，返回所选分区的完整内容。明确询问变化时用 true，
-            与此会话上一轮取得的快照比较，返回 changed、added、removed。
-            无可用基准时返回完整内容，并标明原因。
+        sections: 可一次选多个，例如 ["room", "inventory"]。省略时返回 summary（HUD、模式和楼层）。
+            player 看血量、资源和面板，心量单位为颗。inventory 看持有物品。enemies 看可见活跃敌人。
+            room 看拾取物、代价、房门和 X 石头。map 看已揭示地图，当前能否通行以 room 为准。
+        delta: 明确问变化时设为 true，与该会话上次采集的快照比较。默认返回完整分区。
+            无可用基准时返回完整分区和原因。
 
     Returns:
-        状态、观测时间、游戏版本和所选分区。不可用或受遮挡的状态会注明原因。
+        status 为 live 时返回观测时间、游戏版本和可用分区。其他状态表示当前无可用快照。
         unbound_thread 表示对话未关联对局，different_game_run 表示当前是另一局。
     """
     selected = tuple(dict.fromkeys(sections or ["summary"]))
-    state = await ctx.deps.capture()
-    return state_view(state, ctx.deps.baseline, selected, delta=delta)
+    game = ctx.deps.game_state
+    return state_view(await game.capture(), game.baseline, selected, delta=delta)

@@ -7,7 +7,7 @@ from pathlib import Path
 from zipfile import ZipFile
 
 import httpx2
-from data.scripts.build import SCHEMA
+from backend.scripts.build_knowledge import SCHEMA
 from fastapi.testclient import TestClient
 
 from issac_backend.api import knowledge

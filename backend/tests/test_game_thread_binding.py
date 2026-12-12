@@ -95,7 +95,7 @@ def test_conversations_keep_their_run_when_the_game_switches_or_resumes(
                 version_instruction = next(
                     line
                     for line in (info.instructions or "").splitlines()
-                    if line.startswith("当前游戏版本")
+                    if line.startswith("- Wiki 默认查询版本")
                 )
                 yield "Checked."
                 return
@@ -135,7 +135,7 @@ def test_conversations_keep_their_run_when_the_game_switches_or_resumes(
         current = next_game
         ask(client, 3)
         assert result == {"status": "unavailable", "reason": "different_game_run"}
-        assert version_instruction == "当前游戏版本：忏悔+"
+        assert version_instruction == "- Wiki 默认查询版本：忏悔+"
 
     current = resumed
     with app_client() as reopened:

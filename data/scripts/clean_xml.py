@@ -21,6 +21,9 @@ from mwparserfromhell.nodes import Heading, Text, Wikilink
 from mwparserfromhell.wikicode import Wikicode
 from tiktoken import get_encoding
 
+from issac_backend.knowledge.query import WIKI_READ_LIMIT
+from issac_backend.knowledge.text import WIKI_ARTICLE_BASE, wiki_markdown
+
 from .wikitext import Renderer
 
 data_dir = Path(__file__).resolve().parents[1]
@@ -29,8 +32,6 @@ workspace = data_dir.parent
 raw = site / "raw"
 clean = site / "clean" / "XML"
 cargo = clean.parent / "cargo"
-legacy_tables = cargo / "xml_tables" / "tables.json"
-base = "https://bindingofisaacrebirth.wiki.gg/wiki/"
 
 
 def key(value):
@@ -113,6 +114,8 @@ version_codes = Counter()
 TABLE_ROW_LIMIT = 30
 TABLE_BYTE_LIMIT = 4_096
 SECTION_TOKEN_LIMIT = 2_048
+# Leave room for Wiki links and inline footnotes expanded during database build.
+SECTION_CHAR_LIMIT = 3_400
 OVERLAP_TOKEN_LIMIT = 200
 TOKEN_ENCODING = "o200k_base"
 unknown = defaultdict(Counter)
@@ -221,6 +224,13 @@ def dlc_mask(code):
         start = DLC_BITS.get(match[1], 1)
         return DLC_BITS[match[2]] - start if start < DLC_BITS[match[2]] else None
     return None
+
+
+def cargo_dlc(mask):
+    if mask == DLC_BITS["r"] | DLC_BITS["r+"]:
+        return ""
+    codes = [code for code, bit in DLC_BITS.items() if mask & bit]
+    return " ".join(dlc_marker(code) for code in codes)
 
 
 TITLE_CONTROL = re.compile(r"(?im)^[ \t]*\{\{DISPLAYTITLE:[^\n]*\}\}[ \t]*$")
@@ -630,6 +640,53 @@ class Wiki(Renderer):
             return f'<cargo table="{table}" template="{name}"{parameters} />'
         return f'<wiki-template name="{name}"{parameters} />'
 
+    def cargo_summary(self, name, args):
+        if name == "achievement table" and args == {"order by": "id"}:
+            rows = sorted(self.cargo_tables["achievement"], key=lambda row: row["id"])
+            return self.table(
+                ["Achievement", "Requirements", "DLC (blank: both)"],
+                [
+                    (row["alias"], row.get("requirements", ""), cargo_dlc(row["dlc"]))
+                    for row in rows
+                ],
+            )
+        if name == "challenge table" and not args:
+            rows = sorted(self.cargo_tables["challenge"], key=lambda row: row["number"])
+            return self.table(
+                ["Number", "Challenge", "Goal", "Unlocks", "DLC (blank: both)"],
+                [
+                    (
+                        row["number"],
+                        row["alias"],
+                        row.get("goal", ""),
+                        row.get("unlocks", ""),
+                        cargo_dlc(row["dlc"]),
+                    )
+                    for row in rows
+                ],
+            )
+        if name not in {"collectible table", "trinket table"} or not args.get("tag"):
+            return ""
+        kind = tables[name]
+        active = args.get("type")
+        if args.keys() - {"tag", "type"} or active not in {
+            None,
+            "activated",
+            "passive",
+        }:
+            return ""
+        rows = []
+        for row in sorted(self.cargo_tables[kind], key=lambda row: key(row["alias"])):
+            if active and (active == "activated") != bool(row.get("is activated")):
+                continue
+            mask = 0
+            for version, tags in row.get("tag", {}).items():
+                if args["tag"] in tags:
+                    mask |= int(version)
+            if mask:
+                rows.append((row["alias"], cargo_dlc(mask)))
+        return self.table([kind.capitalize(), "DLC (blank: both)"], rows)
+
     def _template(self, node, following):
         name = key(node.name)
         args = {key(p.name): str(p.value).strip() for p in node.params}
@@ -648,6 +705,8 @@ class Wiki(Renderer):
                 self.entity(kind, first, args.get("text"), qualifiers) if first else ""
             )
         if name in tables or name == "item pool":
+            if summary := self.cargo_summary(name, args):
+                return summary
             table = tables.get(name, "pool")
             rows = self.cargo_tables.get(table, [])
             matched = bool(rows)
@@ -939,7 +998,7 @@ def dlc_prefix(markdown, end):
     opened = []
     for match in DLC_SCOPE.finditer(markdown, 0, end):
         if match[0] != "</dlc>":
-            opened.append(match[0][:-1] + " />")
+            opened.append(match[0][:-1] + ' scope="continued" />')
         elif opened:
             opened.pop()
     return " ".join(opened) + "\n\n" if opened else ""
@@ -1012,13 +1071,19 @@ def prose_chunks(markdown, budget):
     while start < len(markdown):
         scope = dlc_prefix(markdown, start)
         prefix = scope + overlap
-        end = start + token_end(markdown[start:], budget - token_count(prefix))
+        end = start + token_end(
+            markdown[start : start + SECTION_CHAR_LIMIT - len(prefix)],
+            budget - token_count(prefix),
+        )
         if end < len(markdown):
             if block := next(((a, b) for a, b in protected if a < end < b), None):
                 left, right = block
                 if start < left:
                     end = left
-                elif token_count(scope + markdown[start:right]) <= budget:
+                elif (
+                    len(scope) + right - start <= SECTION_CHAR_LIMIT
+                    and token_count(scope + markdown[start:right]) <= budget
+                ):
                     prefix = scope
                     end = right
             else:
@@ -1037,7 +1102,10 @@ def prose_chunks(markdown, budget):
                         left, right = atom
                         if start < left:
                             end = left
-                        elif token_count(scope + markdown[start:right]) <= budget:
+                        elif (
+                            len(scope) + right - start <= SECTION_CHAR_LIMIT
+                            and token_count(scope + markdown[start:right]) <= budget
+                        ):
                             prefix = scope
                             end = right
         body = markdown[start:end].strip()
@@ -1054,7 +1122,7 @@ def prose_chunks(markdown, budget):
             overlap = previous + "\n\n" if previous else ""
 
 
-def table_chunks(match, budget, intro, context):
+def table_chunks(match, budget, intro, context, references):
     header = intro + (match["caption"] or "") + match["header"]
     rows = match["rows"].rstrip("\n").splitlines()
     start = 0
@@ -1063,13 +1131,24 @@ def table_chunks(match, budget, intro, context):
         if overlap and token_count(overlap) > OVERLAP_TOKEN_LIMIT:
             overlap = ""
         prefix = context + header + overlap
-        if token_count(prefix + rows[start]) > budget:
+        if (
+            len(prefix) + len(rows[start]) > SECTION_CHAR_LIMIT
+            or token_count(prefix + rows[start]) > budget
+        ):
             overlap = ""
             prefix = context + header
         remaining = "\n".join(rows[start:])
-        stop = token_end(prefix + remaining, budget) - len(prefix)
+        stop = token_end((prefix + remaining)[:SECTION_CHAR_LIMIT], budget) - len(
+            prefix
+        )
         if stop < len(remaining):
             stop = remaining.rfind("\n", 0, max(0, stop) + 1)
+        while (
+            stop > 0
+            and len(wiki_markdown(prefix + remaining[:stop], references, keep_dlc=True))
+            > WIKI_READ_LIMIT
+        ):
+            stop = remaining.rfind("\n", 0, stop)
         if stop <= 0:
             # A single oversized row still has searchable column/value pairs.
             columns = CELL_SEPARATOR.split(match["header"].splitlines()[0])[1:-1]
@@ -1088,7 +1167,7 @@ def table_chunks(match, budget, intro, context):
         start += body.count("\n") + 1
 
 
-def section_chunks(page_title, title, markdown, counts):
+def section_chunks(page_title, title, markdown, counts, references):
     budget = SECTION_TOKEN_LIMIT - token_count(f"{page_title}\n\n{title}\n\n") - 2
     start = 0
     table_number = 0
@@ -1100,6 +1179,7 @@ def section_chunks(page_title, title, markdown, counts):
         if (
             lines <= TABLE_ROW_LIMIT
             and len(table[0].encode()) <= TABLE_BYTE_LIMIT
+            and len(table[0]) <= SECTION_CHAR_LIMIT
             and token_count(table[0]) <= budget
         ):
             continue
@@ -1119,7 +1199,9 @@ def section_chunks(page_title, title, markdown, counts):
             context += subheading[-1][0] + "\n\n"
         counts["inline_long_tables"] += 1
         counts["inline_long_table_rows"] += lines
-        for body, prefix in table_chunks(table, table_budget, intro, context):
+        for body, prefix in table_chunks(
+            table, table_budget, intro, context, references
+        ):
             yield label, body, prefix
         start = table.end()
     for body, prefix in prose_chunks(markdown[start:], budget):
@@ -1143,7 +1225,11 @@ def sections(code, renderer, counts):
                 "\n\nSee the " + renderer._internal("Wiki illustration", target) + "."
             )
         for name, markdown, prefix in section_chunks(
-            renderer.title, title, body, counts
+            renderer.title,
+            title,
+            body,
+            counts,
+            {str(number): value for number, value in renderer.references.items()},
         ):
             section = {"sectionid": len(chunks), "title": name, "markdown": markdown}
             if prefix:
@@ -1187,14 +1273,11 @@ def index_paths():
 
 
 def publish(payload):
-    if not site.is_relative_to(workspace) or any(
-        path.resolve() != path for path in (clean, legacy_tables, legacy_tables.parent)
-    ):
+    if not site.is_relative_to(workspace) or clean.resolve() != clean:
         raise RuntimeError("Unexpected XML output path")
     previous = {
         p.relative_to(clean).as_posix() for p in clean.rglob("*") if p.is_file()
     }
-    existing = {}
     if previous:
         path = clean / "manifest.json"
         if not path.is_file():
@@ -1216,23 +1299,16 @@ def publish(payload):
                 managed.add(marked.as_posix())
             else:
                 managed.add(original)
-        if existing.get("article_base_url") != base or previous != managed:
+        if existing.get("article_base_url") != WIKI_ARTICLE_BASE or previous != managed:
             raise RuntimeError(
                 f"Clean directory contains files outside the previous export: {sorted(previous - managed)}"
             )
 
-    if legacy_tables.exists():
-        expected = existing.get("long_tables", {}).get("sha256")
-        if not expected or sha256(legacy_tables.read_bytes()).hexdigest() != expected:
-            raise RuntimeError(
-                f"Cannot identify previous XML long tables: {legacy_tables}"
-            )
     temporary = clean.parent / f".xml-clean-{uuid4().hex}"
     if temporary.resolve().parent != clean.parent:
         raise RuntimeError(f"Unexpected staging path: {temporary}")
     temporary.mkdir()
     stage, backup = temporary / "next", temporary / "previous"
-    previous_tables = temporary / "previous-tables.json"
     stage.mkdir()
     restored = True
     try:
@@ -1243,13 +1319,9 @@ def publish(payload):
         if clean.exists():
             clean.rename(backup)
         try:
-            if legacy_tables.exists():
-                legacy_tables.rename(previous_tables)
             stage.rename(clean)
         except BaseException:
             restored = False
-            if previous_tables.exists():
-                previous_tables.rename(legacy_tables)
             if backup.exists():
                 backup.rename(clean)
             restored = True
@@ -1360,10 +1432,11 @@ def build():
     }
     manifest = {
         "schema_version": 4,
-        "article_base_url": base,
+        "article_base_url": WIKI_ARTICLE_BASE,
         "internal_link_format": "relative_to_article_base_url",
         "section_token_encoding": TOKEN_ENCODING,
         "section_token_limit": SECTION_TOKEN_LIMIT,
+        "section_char_limit": SECTION_CHAR_LIMIT,
         "section_overlap_token_limit": OVERLAP_TOKEN_LIMIT,
         "prefix_length_unit": "unicode_code_points",
         "pages": len(pages),

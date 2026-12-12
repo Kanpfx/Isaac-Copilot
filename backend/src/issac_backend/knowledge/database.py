@@ -32,7 +32,9 @@ def knowledge_status(database: Path | None) -> KnowledgeStatus:
                 return "invalid"
             connection.execute("SELECT title FROM pages LIMIT 0")
             connection.execute("SELECT id, markdown FROM sections LIMIT 0")
-            connection.execute("SELECT attributes FROM entries LIMIT 0")
+            connection.execute(
+                "SELECT entry_id, attributes, name_zh, aliases_zh FROM entries LIMIT 0"
+            )
             connection.execute("SELECT name FROM names LIMIT 0")
             orphan = connection.execute(
                 """

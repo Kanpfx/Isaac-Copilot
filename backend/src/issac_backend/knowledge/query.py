@@ -1,11 +1,13 @@
 import json
 import re
 import sqlite3
+from collections.abc import Iterable
+from itertools import accumulate
 from pathlib import Path
 
 from ..game.models import DEFAULT_GAME_VARIANT, GameVariant
 from .database import open_knowledge
-from .dlc import DLC_BY_GAME
+from .dlc import DLC_BY_GAME, SHARED_DLC
 from .text import name_key, wiki_ref
 
 WIKI_READ_LIMIT = 4_000
@@ -14,60 +16,65 @@ MARKDOWN_TABLE = re.compile(
 )
 
 
-def _identity(row: sqlite3.Row) -> dict:
-    return {"name": row["name"], "key": row["key"], "fields": row["kind"]}
+def _identity(row: sqlite3.Row, query: str) -> dict:
+    result = {
+        "pageid": row["pageid"],
+        "name": row["name"],
+        "key": row["key"],
+        "category": row["kind"],
+    }
+    if row["name_zh"]:
+        result["name_zh"] = row["name_zh"]
+    if row["aliases_zh"]:
+        result["aliases_zh"] = json.loads(row["aliases_zh"])
+    primary_names = (row["name"], row["name_zh"], row["key"])
+    if name_key(query) not in (name_key(name) for name in primary_names if name):
+        result["aliases"] = [query]
+    if row["sectionid"] is not None:
+        result["sectionid"] = row["sectionid"]
+    return result
 
 
 def lookup_item(
     database: Path, key: str, version: GameVariant = DEFAULT_GAME_VARIANT
 ) -> dict | None:
-    key = name_key(key)
-    if not key:
+    key = key.strip()
+    lookup_name = name_key(key)
+    if not lookup_name:
         return None
     with open_knowledge(database) as db:
         rows = db.execute(
             """SELECT e.*, p.title FROM names AS n
-            JOIN entries AS e ON e.rowid = n.entry_id JOIN pages AS p USING (pageid)
-            WHERE n.name = ? ORDER BY e.kind, e.name, e.key, e.pageid, e.rowid""",
-            (key,),
+            JOIN entries AS e USING (entry_id) JOIN pages AS p USING (pageid)
+            WHERE n.name = ? ORDER BY e.kind, e.name, e.key, e.pageid, e.entry_id""",
+            (lookup_name,),
         ).fetchall()
         if not rows:
             return None
         if len(rows) > 1:
-            return {
-                "candidates": [
-                    {"_pageid": row["pageid"], **_identity(row)} for row in rows
-                ]
-            }
+            return {"candidates": [_identity(row, key) for row in rows]}
         row = rows[0]
-        sections = [
-            dict(section)
-            for section in db.execute(
-                "SELECT sectionid, title FROM sections WHERE pageid = ? ORDER BY sectionid",
-                (row["pageid"],),
-            )
-        ]
-    result = {
-        "_pageid": row["pageid"],
-        "sections": sections,
-        **_identity(row),
-        "ref": wiki_ref(row["title"]),
-    }
-    if row["sectionid"] is not None:
-        result["sectionid"] = row["sectionid"]
     dlc = row["dlc"]
     bit = DLC_BY_GAME[version]
+    attributes = {}
+    if dlc is None or dlc & bit:
+        groups = json.loads(row["attributes"])
+        attributes.update(groups.get(str(SHARED_DLC), {}))
+        attributes.update(groups.get(str(bit), {}))
+    result = {
+        **_identity(row, key),
+        "ref": wiki_ref(row["title"]),
+        "version": version,
+        "attributes": attributes,
+    }
     if dlc is not None:
-        result["dlc"] = dlc
-        if not dlc & bit:
-            return result
-    for group, attributes in json.loads(row["attributes"]).items():
-        if int(group) & bit:
-            result.update(attributes)
+        result["versions"] = [game for game, mask in DLC_BY_GAME.items() if dlc & mask]
     return result
 
 
-def _read_slice(markdown: str, offset: int) -> dict:
+def _read_slice(
+    markdown: str, offset: int, section_breaks: Iterable[int]
+) -> tuple[str, int]:
     prefix = ""
     if offset and markdown[offset : offset + 1] == "|":
         for table in MARKDOWN_TABLE.finditer(markdown):
@@ -81,16 +88,19 @@ def _read_slice(markdown: str, offset: int) -> dict:
     budget = WIKI_READ_LIMIT - len(prefix)
     end = min(offset + budget, len(markdown))
     if end < len(markdown):
-        earliest = offset + budget // 2
-        for boundary in ("\n\n", "\n", " "):
-            position = markdown.rfind(boundary, earliest, end + 1)
-            if position >= earliest:
-                end = min(position + len(boundary), end)
-                break
-    return {
-        "markdown": prefix + markdown[offset:end],
-        "next_offset": end if end < len(markdown) else None,
-    }
+        section_end = max(
+            (stop for stop in section_breaks if offset < stop <= end), default=0
+        )
+        if section_end:
+            end = section_end
+        else:
+            earliest = offset + budget // 2
+            for boundary in ("\n\n", "\n", " "):
+                position = markdown.rfind(boundary, earliest, end)
+                if position >= earliest:
+                    end = position + len(boundary)
+                    break
+    return prefix + markdown[offset:end], end
 
 
 def read_wiki(
@@ -104,24 +114,33 @@ def read_wiki(
         ).fetchone()
         if page is None:
             return {"error": "page_not_found"}
-        if sectionid is None:
-            markdown = "\n\n".join(
-                row["markdown"]
-                for row in db.execute(
-                    "SELECT markdown FROM sections WHERE pageid = ? ORDER BY sectionid",
-                    (pageid,),
-                )
-            )
-        else:
-            section = db.execute(
-                "SELECT markdown FROM sections WHERE pageid = ? AND sectionid = ?",
-                (pageid, sectionid),
-            ).fetchone()
-            if section is None:
-                return {"error": "section_not_found"}
-            markdown = section["markdown"]
-    return {
-        **_read_slice(markdown, offset),
+        section_filter = "" if sectionid is None else "AND sectionid = ?"
+        params = (pageid,) if sectionid is None else (pageid, sectionid)
+        sections = db.execute(
+            "SELECT sectionid, title, markdown FROM sections WHERE pageid = ? "
+            f"{section_filter} ORDER BY sectionid",
+            params,
+        ).fetchall()
+    if sectionid is not None and not sections:
+        return {"error": "section_not_found"}
+    markdown = "\n\n".join(section["markdown"] for section in sections)
+    if offset and offset >= len(markdown):
+        return {"error": "invalid_offset"}
+    section_breaks = accumulate(len(section["markdown"]) + 2 for section in sections)
+    content, end = _read_slice(markdown, offset, section_breaks)
+    locator = {"pageid": pageid}
+    if sectionid is not None:
+        locator["sectionid"] = sectionid
+    result = {
+        **locator,
         "title": page["title"],
+        "markdown": content,
         "ref": wiki_ref(page["title"]),
+        "next": {**locator, "offset": end} if end < len(markdown) else None,
     }
+    if sectionid is None and end < len(markdown) and offset == 0:
+        result["sections"] = [
+            {"sectionid": section["sectionid"], "title": section["title"]}
+            for section in sections
+        ]
+    return result
