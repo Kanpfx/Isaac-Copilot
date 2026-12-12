@@ -1,53 +1,45 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { expect, test } from 'vitest'
-import { ReplyMarkdown } from './ChatConversation'
+import { ReplyMarkdown, ReplySources } from './ChatConversation'
 
-test('opens Wiki links and absolute web links at the correct URLs', () => {
+test('links Wiki and web sources in and below the reply', () => {
+  const wiki = 'https://bindingofisaacrebirth.wiki.gg/wiki/Sacred_Heart#Effects'
+  const web = 'https://example.org/mechanics#details'
   const markup = renderToStaticMarkup(
-    <ReplyMarkdown
-      fromWiki
-      text={[
-        '[圣心](C182)',
-        '[效果](/wiki/C182#%E6%95%88%E6%9E%9C)',
-        '[外链](https://example.org/mechanics#details)',
-        '[跨站相对链接](//example.org/wiki/C182)',
-      ].join(' ')}
-    />,
+    <>
+      <ReplyMarkdown
+        text={[
+          '[圣心](/wiki/Sacred_Heart#Effects)',
+          `[外链](${web})`,
+          '[跨站相对链接](//example.org/wiki/Sacred_Heart)',
+          '[上层路径](/wiki/../secret)',
+        ].join(' ')}
+      />
+      <ReplySources
+        sources={[
+          { title: 'Sacred Heart', url: '/wiki/Sacred_Heart#Effects' },
+          { title: 'Web source', url: web },
+        ]}
+      />
+    </>,
   )
 
-  expect(markup).toContain('href="https://isaac.huijiwiki.com/wiki/C182" target="_blank"')
-  expect(markup).toContain(
-    'href="https://isaac.huijiwiki.com/wiki/C182#%E6%95%88%E6%9E%9C" target="_blank"',
-  )
-  expect(markup).toContain('href="https://example.org/mechanics#details" target="_blank"')
-  expect(markup).not.toContain('href="//example.org/wiki/C182"')
-  expect(markup).not.toContain('href="https://example.org/wiki/C182"')
-})
-
-test('requires an explicit Wiki path when the reply has no Wiki context', () => {
-  const markup = renderToStaticMarkup(
-    <ReplyMarkdown
-      fromWiki={false}
-      text="[裸路径](C182) [Wiki 路径](/wiki/C182) [无效地址](/wiki/../C182)"
-    />,
-  )
-
-  expect(markup).toContain('裸路径 <a href="https://isaac.huijiwiki.com/wiki/C182"')
-  expect(markup.match(/<a /g)).toHaveLength(1)
+  expect(markup).toContain('aria-label="引用来源"')
+  const links = Array.from(markup.matchAll(/href="([^"]+)" target="_blank"/g), match => match[1])
+  expect(links).toEqual([wiki, web, wiki, web])
 })
 
 test('keeps footnotes and their return links inside each reply', () => {
   const text = '说明[^1]。\n\n[^1]: 参考资料。'
   const markup = renderToStaticMarkup(
     <>
-      <ReplyMarkdown fromWiki={false} text={text} />
-      <ReplyMarkdown fromWiki text={text} />
+      <ReplyMarkdown text={text} />
+      <ReplyMarkdown text={text} />
     </>,
   )
   const targets = Array.from(markup.matchAll(/href="#([^"]+)"/g), match => match[1])
-
   expect(targets).toHaveLength(4)
   expect(new Set(targets).size).toBe(4)
-  for (const target of targets) expect(markup).toContain(`id="${target}"`)
+  for (const target of targets) expect(markup).toContain('id="' + target + '"')
   expect(markup).not.toContain('target="_blank"')
 })

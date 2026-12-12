@@ -1389,12 +1389,88 @@ svg {
 .settings-feedback[data-error='true'] {
   color: var(--issue);
 }
-.settings-test {
+.game-data-settings {
+  display: grid;
+  min-width: 0;
+  gap: var(--space-3);
+  padding-block-end: var(--space-4);
+}
+.game-data-card {
+  display: grid;
+  min-width: 0;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--panel);
+}
+.game-data-card-heading,
+.game-data-card-footer {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+}
+.game-data-title {
+  display: flex;
+  min-width: 0;
+  align-items: center;
   gap: var(--space-2);
+}
+.game-data-icon {
+  display: grid;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  border-radius: var(--radius-sm);
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+.game-data-status {
+  max-width: 100%;
+  margin-inline-start: auto;
+  padding: 2px var(--space-2);
+  border-radius: 1em;
+  color: var(--muted);
+  background: var(--soft);
+  font-size: var(--font-size-meta);
+  line-height: var(--line-height-meta);
+}
+.game-data-status[data-tone='success'] {
+  color: var(--success);
+  background: color-mix(in srgb, var(--success) 12%, var(--panel));
+}
+.game-data-status[data-tone='error'] {
+  color: var(--issue);
+  background: color-mix(in srgb, var(--issue) 10%, var(--panel));
+}
+.game-data-directory,
+.game-data-actions {
+  display: flex;
+  min-width: 0;
+  gap: var(--space-2);
+}
+.game-data-directory {
+  align-items: center;
+}
+.game-data-directory input {
+  flex: 1;
+}
+.game-data-directory input:not(:focus) {
+  text-overflow: ellipsis;
+}
+.game-data-card-footer > small {
+  flex: 1 1 145px;
+}
+.game-data-actions {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  margin-inline-start: auto;
+}
+.game-data-card > .settings-feedback {
+  margin: 0;
 }
 .settings-group {
   display: grid;
@@ -1421,15 +1497,6 @@ svg {
 .settings-field-actions > input {
   flex: 1;
   min-width: 0;
-}
-.settings-field-note {
-  grid-column: 2;
-  display: grid;
-  justify-items: start;
-  gap: var(--space-2);
-}
-.settings-field-note > button {
-  justify-self: end;
 }
 .key-input {
   position: relative;
@@ -1585,7 +1652,7 @@ svg {
 
 .settings-about {
   display: grid;
-  gap: var(--space-4);
+  gap: var(--space-5);
   padding-block-end: var(--space-4);
 }
 .settings-about p {
@@ -1610,45 +1677,81 @@ svg {
 .about-product p {
   margin-block-start: 2px;
 }
-.about-wiki {
+.about-credits {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-2);
+  font-size: var(--font-size-help);
+  line-height: var(--line-height-help);
+}
+.about-credits-content {
+  display: grid;
   gap: var(--space-3);
-  padding: var(--space-3);
+}
+.about-wiki-credit {
+  display: grid;
+  gap: var(--space-1);
+}
+.about-license-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
   border: 1px solid var(--line);
-  border-inline-start: 3px solid var(--accent);
   border-radius: var(--radius-card);
   background: var(--panel);
 }
-.about-wiki-icon {
+.about-license-list li {
   display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 2px var(--space-3);
+  padding: var(--space-2) var(--space-3);
+}
+.about-license-list li + li {
+  border-block-start: 1px solid var(--line);
+}
+.about-license-icon {
+  display: grid;
+  grid-row: span 2;
+  align-self: center;
   place-items: center;
-  width: 32px;
-  height: 32px;
+  width: 28px;
+  height: 28px;
   border-radius: var(--radius);
   color: var(--accent);
   background: var(--accent-soft);
 }
-.about-wiki h4 {
-  font-size: 16px;
-  line-height: 22px;
+.about-license-list h5 {
+  margin: 0;
+  font-size: var(--font-size-ui);
+  font-weight: 600;
 }
-.about-wiki p {
-  margin-block-start: var(--space-1);
-  font-size: var(--font-size-help);
-  line-height: var(--line-height-help);
+.about-license-list p {
+  grid-column: 2 / -1;
+}
+.about-license-value {
+  color: var(--muted);
+  text-align: end;
+  font-weight: 600;
 }
 .about-wiki-links {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-1) var(--space-3);
-  margin-block-start: var(--space-2);
-  font-size: var(--font-size-help);
+  margin-block-start: var(--space-1);
 }
 .about-wiki-links a {
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
+}
+.about-translation summary {
+  color: var(--accent);
+  cursor: pointer;
+}
+.about-translation .about-credits-content {
+  margin-block-start: var(--space-2);
+  padding-inline-start: var(--space-3);
+  border-inline-start: 2px solid var(--line);
 }
 .about-source-groups {
   display: grid;
@@ -1696,8 +1799,11 @@ svg {
     > :is(input, .profile-avatar, .settings-choices, .settings-switch, .settings-select) {
     justify-self: start;
   }
-  .settings-field-note {
-    grid-column: 1;
+  .game-data-card {
+    padding-inline: var(--space-3);
+  }
+  .game-data-card-footer > small {
+    flex-basis: 100%;
   }
   .model-field {
     grid-template-columns: minmax(0, 1fr);

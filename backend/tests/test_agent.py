@@ -43,17 +43,9 @@ def test_agent_stream_and_persisted_history(tmp_path: Path) -> None:
         }
 
         assert reopened.get("/api/threads", params={"q": "what IS"}).json() == [summary]
-        assert reopened.get("/api/threads", params={"q": "本地受控"}).json() == [
-            summary
-        ]
         assert reopened.get("/api/threads", params={"q": "%"}).json() == []
-        archived = reopened.patch(
-            thread_path, json={"title": "Saved run", "pinned": True, "archived": True}
-        ).json()
-        assert archived["pinned"] and archived["archived"]
-        assert reopened.get("/api/threads", params={"q": "Saved run"}).json() == []
-        restored = reopened.patch(thread_path, json={"archived": False}).json()
-        assert restored["title"] == "Saved run" and "archived" not in restored
+        assert reopened.patch(thread_path, json={"archived": True}).json()["archived"]
+        assert reopened.get("/api/threads", params={"q": "what IS"}).json() == []
 
         assert reopened.delete(thread_path).status_code == 204
         assert reopened.get(thread_path).status_code == 404

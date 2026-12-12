@@ -17,6 +17,7 @@ from .agent.models.deepseek_search import DeepSeekModelSettings, DeepSeekSearchM
 from .agent.models.local_model import local_model
 from .agent.models.provider import model_info
 from .api.chat import chat_router
+from .api.knowledge import knowledge_router
 from .api.settings import settings_router
 from .api.threads import threads_router
 from .api.voice import voice_router
@@ -43,6 +44,7 @@ def create_app(
     game_variant: GameVariant | None = None,
     model: Model | None = None,
     knowledge_db: Path | None = None,
+    managed_knowledge_db: Path | None = None,
     model_config: ModelConfig | None = None,
 ) -> FastAPI:
     mailbox = GameMailbox(game_bridge) if game_bridge is not None else None
@@ -75,7 +77,9 @@ def create_app(
                 headers={"WWW-Authenticate": "Bearer"},
             )
 
-    @app.get("/api/healthz", dependencies=[Depends(check_token)])
+    authenticated = [Depends(check_token)]
+
+    @app.get("/api/healthz", dependencies=authenticated)
     def healthz() -> HealthResponse:
         return HealthResponse(version=app.version)
 
@@ -87,24 +91,22 @@ def create_app(
     async def request_game_state() -> GameState:
         return await mailbox.capture() if mailbox is not None else read_game_state()
 
-    @app.get("/api/game-state", dependencies=[Depends(check_token)])
+    @app.get("/api/game-state", dependencies=authenticated)
     async def game_state() -> GameState:
         return read_game_state()
 
-    @app.post("/api/game-bridge/ping", dependencies=[Depends(check_token)])
+    @app.post("/api/game-bridge/ping", dependencies=authenticated)
     async def ping_game_bridge() -> GameState:
-        return (
-            await mailbox.ping()
-            if mailbox is not None
-            else GameState(status="unavailable")
-        )
+        return await mailbox.ping() if mailbox is not None else read_game_state()
 
     if data_dir is not None:
-        if knowledge_db is not None:
-            user_db = data_dir / APP_DB_NAME
-            same_file = user_db.resolve() == knowledge_db.resolve()
+        user_db = data_dir / APP_DB_NAME
+        for database in (
+            db for db in (knowledge_db, managed_knowledge_db) if db is not None
+        ):
+            same_file = user_db.resolve() == database.resolve()
             with suppress(OSError):
-                same_file = same_file or user_db.samefile(knowledge_db)
+                same_file = same_file or user_db.samefile(database)
             if same_file:
                 raise ValueError("User and knowledge databases must be separate files")
         status = knowledge_status(knowledge_db)
@@ -134,12 +136,13 @@ def create_app(
             refresh_game_state=mailbox.ping if mailbox is not None else None,
         )
         for router in (
+            knowledge_router(managed_knowledge_db, status, app.version),
             chat_router(agent, store, runs, info),
             threads_router(store, runs),
-            settings_router(store, model, info, voice_available=bool(speech_key)),
+            settings_router(store, info, voice_available=bool(speech_key)),
             voice_router(speech_key),
         ):
-            app.include_router(router, dependencies=[Depends(check_token)])
+            app.include_router(router, dependencies=authenticated)
 
     return app
 

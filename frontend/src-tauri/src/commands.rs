@@ -17,6 +17,7 @@ use crate::{
     ActiveChat, Desktop,
     backend::{BackendStatus, Endpoint},
     connections::{Probe, Update},
+    game_data::{self, GameMod},
     windows,
 };
 
@@ -29,6 +30,8 @@ use crate::{
 pub(super) enum BackendRequest {
     Game,
     Ping,
+    Knowledge,
+    KnowledgeRelease,
     Threads { query: Option<String> },
     Thread { thread_id: String },
     UpdateThread { thread_id: String, update: Value },
@@ -90,9 +93,18 @@ pub(super) async fn backend_request(
         request,
         BackendRequest::Settings | BackendRequest::SaveSettings { .. }
     );
+    let seconds = if matches!(request, BackendRequest::KnowledgeRelease) {
+        30
+    } else {
+        5
+    };
     let prepared = match request {
         BackendRequest::Game => endpoint.request(Method::GET, &["api", "game-state"]),
         BackendRequest::Ping => endpoint.request(Method::POST, &["api", "game-bridge", "ping"]),
+        BackendRequest::Knowledge => endpoint.request(Method::GET, &["api", "knowledge"]),
+        BackendRequest::KnowledgeRelease => {
+            endpoint.request(Method::GET, &["api", "knowledge", "release"])
+        }
         BackendRequest::Threads { query } => {
             let request = endpoint.request(Method::GET, &["api", "threads"]);
             match query {
@@ -115,7 +127,7 @@ pub(super) async fn backend_request(
             .request(Method::PUT, &["api", "settings"])
             .json(&settings),
     };
-    let result = endpoint.json(prepared, 5).await?;
+    let result = endpoint.json(prepared, seconds).await?;
     if settings {
         let preferences = &result["preferences"];
         let key = if result["voice_available"] == true {
@@ -173,6 +185,84 @@ pub(super) async fn select_game_directory(app: AppHandle) -> Result<Option<Strin
 #[tauri::command]
 pub(super) fn load_connections(desktop: State<'_, Desktop>) -> Result<Value, String> {
     desktop.connections.load()
+}
+
+#[tauri::command]
+pub(super) fn get_game_mod(desktop: State<'_, Desktop>) -> Result<GameMod, String> {
+    game_data::mod_status(
+        &desktop.connections.game_directory()?,
+        &desktop.paths.bridge,
+    )
+}
+
+#[tauri::command]
+pub(super) async fn install_game_mod(
+    desktop: State<'_, Desktop>,
+    directory: String,
+) -> Result<GameMod, String> {
+    let _guard = desktop
+        .operation
+        .try_lock()
+        .map_err(|_| "请等当前操作结束后再安装。")?;
+    let current = desktop.connections.game_directory()?;
+    if current.to_string_lossy() != directory {
+        return Err("游戏目录已更改，请重新确认安装位置。".into());
+    }
+    let source = desktop.paths.bridge.clone();
+    tauri::async_runtime::spawn_blocking(move || game_data::install_mod(&current, &source))
+        .await
+        .map_err(|_| "Bridge 安装未完成。")?
+}
+
+#[tauri::command]
+pub(super) async fn install_knowledge(
+    app: AppHandle,
+    desktop: State<'_, Desktop>,
+    revision: String,
+) -> Result<Value, String> {
+    let _guard = desktop
+        .operation
+        .try_lock()
+        .map_err(|_| "请等当前操作结束后再下载。")?;
+    let endpoint = desktop.backend.endpoint().await?;
+    let request = endpoint
+        .request(Method::POST, &["api", "knowledge", "install"])
+        .json(&json!({ "revision": revision }));
+    let mut result = endpoint.json(request, 125).await?;
+    if result["ok"] == true {
+        let selected = desktop.paths.knowledge();
+        let managed = selected == desktop.paths.managed_knowledge
+            || selected.canonicalize().is_ok_and(|current| {
+                desktop
+                    .paths
+                    .managed_knowledge
+                    .canonicalize()
+                    .is_ok_and(|path| current == path)
+            });
+        let recording = desktop.voice.lock().expect("voice job").is_some();
+        let activation = if !managed {
+            "override"
+        } else if recording {
+            "restartRequired"
+        } else {
+            desktop
+                .backend
+                .restart(&app, &desktop.paths, &desktop.connections)
+                .await;
+            match desktop.backend.endpoint().await {
+                Ok(endpoint) => {
+                    let request = endpoint.request(Method::GET, &["api", "knowledge"]);
+                    match endpoint.json(request, 5).await {
+                        Ok(status) if status["status"] == "ready" => "ready",
+                        _ => "restartRequired",
+                    }
+                }
+                Err(_) => "restartRequired",
+            }
+        };
+        result["activation"] = json!(activation);
+    }
+    Ok(result)
 }
 
 #[tauri::command]

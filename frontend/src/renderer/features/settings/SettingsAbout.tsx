@@ -1,6 +1,84 @@
-import { BookOpen, ExternalLink } from 'lucide-react'
+import { BookOpen, CodeXml, ExternalLink, Image } from 'lucide-react'
 import { version } from '../../../../package.json'
 import { AppMark } from '../../Artwork'
+
+const codeLicense = 'https://github.com/Kanpfx/Isaac-Copilot/blob/main/LICENSE'
+const wikiHome = 'https://bindingofisaacrebirth.wiki.gg/'
+const wikiCopyright = `${wikiHome}wiki/The_Binding_of_Isaac_Rebirth_Wiki%3ACopyrights`
+const wikiLicense = 'https://creativecommons.org/licenses/by-sa/4.0/'
+
+const licenseEntries = [
+  {
+    Icon: CodeXml,
+    zh: {
+      title: '项目代码',
+      value: 'MIT 许可证',
+      description: '适用于本项目的桌面端、后端和 Bridge Mod 源码。',
+      href: codeLicense,
+    },
+    en: {
+      title: 'Project code',
+      value: 'MIT License',
+      description: 'Covers this project’s desktop, backend, and Bridge mod source code.',
+      href: codeLicense,
+    },
+  },
+  {
+    Icon: BookOpen,
+    zh: {
+      title: 'Wiki 语料',
+      value: 'CC BY-SA 4.0',
+      description: '适用于 Wiki 有权授权的内容及本项目对这些内容的改编。',
+      href: `${wikiLicense}deed.zh-hans`,
+    },
+    en: {
+      title: 'Wiki content',
+      value: 'CC BY-SA 4.0',
+      description: 'Covers material the wiki may license and this project’s adaptations of it.',
+      href: wikiLicense,
+    },
+  },
+  {
+    Icon: Image,
+    zh: {
+      title: '游戏美术',
+      value: '权利归原权利人',
+      description: '默认玩家头像裁自原版角色图。',
+    },
+    en: {
+      title: 'Game art',
+      value: 'Original rights holders',
+      description: 'The default player avatar is cropped from the original character art.',
+    },
+  },
+]
+
+const creditsCopy = {
+  zh: {
+    thanks: '感谢 The Binding of Isaac: Rebirth Wiki 英文站的编写者、校对者和维护者。',
+    provenance: (
+      <>
+        我们通过该站自带的 <code>Special:Export</code> 和 Cargo
+        工具手动导出条目与数据表，经清洗和结构化整理后构建本地知识库。
+      </>
+    ),
+    home: 'Wiki 首页',
+    copyright: 'Wiki 版权说明',
+  },
+  en: {
+    thanks:
+      'Thank you to the writers, reviewers, and maintainers of the English-language The Binding of Isaac: Rebirth Wiki.',
+    provenance: (
+      <>
+        We manually exported articles and data tables using the wiki’s built-in{' '}
+        <code>Special:Export</code> page and Cargo tools, then cleaned and structured the material
+        to build the local knowledge base.
+      </>
+    ),
+    home: 'Wiki home',
+    copyright: 'Wiki copyright notice',
+  },
+}
 
 const sourceGroups = [
   {
@@ -28,33 +106,17 @@ export function SettingsAbout() {
         <AppMark />
         <div>
           <h4>撒一把 · Isaac Copilot</h4>
-          <p className="muted">版本 v{version} · 项目代码 MIT 许可</p>
+          <p className="muted">版本 v{version}</p>
         </div>
       </header>
 
-      <section className="about-wiki">
-        <span className="about-wiki-icon">
-          <BookOpen size={19} aria-hidden="true" />
-        </span>
-        <div>
-          <h4>特别感谢《以撒的结合》中文 Wiki</h4>
-          <p>
-            感谢 Wiki 的编写者、校对者和维护者。项目在资料组织和引用格式上受到中文 Wiki 的启发。
-            本仓库及发布安装包不包含或分发中文 Wiki 数据及其衍生知识库。
-          </p>
-          <div className="about-wiki-links">
-            <a href="https://isaac.huijiwiki.com/" target="_blank" rel="noreferrer">
-              访问中文 Wiki <ExternalLink size={13} aria-hidden="true" />
-            </a>
-            <a
-              href="https://isaac.huijiwiki.com/wiki/Project:著作权声明和分享协议"
-              target="_blank"
-              rel="noreferrer"
-            >
-              著作权声明和分享协议
-            </a>
-          </div>
-        </div>
+      <section className="about-credits" aria-labelledby="about-credits-title">
+        <h4 id="about-credits-title">许可与致谢</h4>
+        <AboutCredits language="zh" />
+        <details className="about-translation" lang="en">
+          <summary>English version</summary>
+          <AboutCredits language="en" />
+        </details>
       </section>
 
       <section className="about-sources">
@@ -77,6 +139,46 @@ export function SettingsAbout() {
           ))}
         </div>
       </section>
+    </div>
+  )
+}
+
+function AboutCredits({ language }: { language: 'zh' | 'en' }) {
+  const copy = creditsCopy[language]
+  return (
+    <div className="about-credits-content">
+      <div className="about-wiki-credit">
+        <p>{copy.thanks}</p>
+        <p className="muted">{copy.provenance}</p>
+        <div className="about-wiki-links">
+          <a href={wikiHome} target="_blank" rel="noreferrer">
+            {copy.home} <ExternalLink size={13} aria-hidden="true" />
+          </a>
+          <a href={wikiCopyright} target="_blank" rel="noreferrer">
+            {copy.copyright} <ExternalLink size={13} aria-hidden="true" />
+          </a>
+        </div>
+      </div>
+      <ul className="about-license-list">
+        {licenseEntries.map(({ Icon, [language]: { title, value, description, href } }) => (
+          <li key={title}>
+            <span className="about-license-icon">
+              <Icon size={16} aria-hidden="true" />
+            </span>
+            <h5>{title}</h5>
+            <span className="about-license-value">
+              {href ? (
+                <a href={href} target="_blank" rel="noreferrer">
+                  {value}
+                </a>
+              ) : (
+                value
+              )}
+            </span>
+            <p className="muted">{description}</p>
+          </li>
+        ))}
+      </ul>
     </div>
   )
 }

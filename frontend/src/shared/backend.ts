@@ -28,6 +28,36 @@ export interface DesktopArtwork {
 export type VoiceKeyEvent = 'down' | 'up' | 'cancel'
 export type Transcription = { text: string } | { error: string }
 
+export interface GameMod {
+  directory: string
+  status: 'unconfigured' | 'missing' | 'installed' | 'update' | 'conflict'
+}
+
+export interface KnowledgeStatus {
+  status: 'ready' | 'missing' | 'unsupported' | 'invalid'
+  downloadAvailable: boolean
+}
+
+type KnowledgeError = { ok: false; message: string }
+
+export type KnowledgeRelease =
+  | KnowledgeError
+  | {
+      ok: true
+      version: string
+      size: number
+      licenseUrl: string
+      revision: string
+    }
+
+export type KnowledgeInstall =
+  | KnowledgeError
+  | {
+      ok: true
+      version: string
+      activation: 'ready' | 'override' | 'restartRequired'
+    }
+
 export interface DesktopApi {
   onBackendStatus(listener: (status: BackendStatus) => void): () => void
   restartBackend(): void
@@ -45,6 +75,11 @@ export interface DesktopApi {
   saveConnection(update: ConnectionUpdate): Promise<ConnectionSaveResult>
   testModelConnection(target: ModelProbe): Promise<ModelConnectionResult>
   selectGameDirectory(): Promise<string | null>
+  getGameMod(): Promise<GameMod>
+  installGameMod(directory: string): Promise<GameMod>
+  getKnowledgeStatus(): Promise<KnowledgeStatus>
+  getKnowledgeRelease(): Promise<KnowledgeRelease>
+  installKnowledge(revision: string): Promise<KnowledgeInstall>
   sendChatMessage(
     threadId: string,
     id: string,

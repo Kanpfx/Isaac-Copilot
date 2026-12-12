@@ -40,9 +40,9 @@ jobs:
         working-directory: backend
         run: |
           $PSNativeCommandUseErrorActionPreference = $true
-          uv sync --locked --group data
-          uv run --no-sync ruff check . ../scripts/smoke-backend.py
-          uv run --no-sync ruff format --check . ../scripts/smoke-backend.py issac-backend.spec
+          uv sync --locked
+          uv run --no-sync ruff check .
+          uv run --no-sync ruff format --check . issac-backend.spec
           uv run --no-sync pytest
 
       - name: Rust checks
@@ -54,11 +54,13 @@ jobs:
           cargo +stable test --locked
 
       - name: Build Windows installer
+        id: installer
         run: ./scripts/windows.ps1 -Mode Package
 
       - name: Create draft Release
         env:
           GH_TOKEN: ${{ github.token }}
+          INSTALLER_PATH: ${{ steps.installer.outputs.installer }}
         run: |
-          $installer = Get-Item -Path 'dist/*-setup.exe' -ErrorAction Stop
+          $installer = Get-Item -LiteralPath $env:INSTALLER_PATH -ErrorAction Stop
           gh release create $env:GITHUB_REF_NAME $installer.FullName --verify-tag --generate-notes --draft

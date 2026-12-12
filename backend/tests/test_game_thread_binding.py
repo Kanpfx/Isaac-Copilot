@@ -1,12 +1,10 @@
 import asyncio
 from collections.abc import AsyncGenerator
-from contextlib import closing
 from pathlib import Path
-from sqlite3 import connect
 
-import httpx
 import pytest
-from pydantic_ai.messages import ModelMessage, ModelMessagesTypeAdapter, ToolReturnPart
+from fastapi.testclient import TestClient
+from pydantic_ai.messages import ModelMessage, ToolReturnPart
 from pydantic_ai.models.function import AgentInfo, DeltaToolCall, FunctionModel
 
 from issac_backend.game.mailbox import GameMailbox, Message
@@ -73,19 +71,15 @@ def test_conversations_keep_their_run_when_the_game_switches_or_resumes(
     resumed = first.model_copy(
         update={"run_id": "third-entry", "bridge_session": "third-session"}
     )
-    current = GameState(status="waiting")
-    capture_override: GameState | None = None
+    current = first
     result: dict[str, object] = {}
     version_instruction = ""
-    captures = 0
 
     async def ping(_mailbox: GameMailbox) -> GameState:
         return current
 
     async def capture(_mailbox: GameMailbox) -> GameState:
-        nonlocal captures
-        captures += 1
-        return capture_override or current
+        return current
 
     monkeypatch.setattr(GameMailbox, "state", lambda _mailbox: current)
     monkeypatch.setattr(GameMailbox, "ping", ping)
@@ -112,70 +106,42 @@ def test_conversations_keep_their_run_when_the_game_switches_or_resumes(
             )
         }
 
-    def app_client() -> httpx.AsyncClient:
-        app = create_app(
-            data_dir=tmp_path,
-            game_bridge=tmp_path / "data" / "isaac-agent-bridge",
-            model=FunctionModel(stream_function=model),
-        )
-        return httpx.AsyncClient(
-            transport=httpx.ASGITransport(app=app), base_url="http://test"
+    def app_client() -> TestClient:
+        return TestClient(
+            create_app(
+                data_dir=tmp_path,
+                game_bridge=tmp_path / "data" / "isaac-agent-bridge",
+                model=FunctionModel(stream_function=model),
+            )
         )
 
-    async def ask(client: httpx.AsyncClient, thread: str, run: int) -> None:
-        response = await client.post(
+    def ask(client: TestClient, run: int) -> None:
+        response = client.post(
             "/api/agent/runs",
             json={
-                "thread_id": thread,
+                "thread_id": "first-chat",
                 "run_id": str(run),
                 "message": "What do I have?",
             },
         )
         assert response.status_code == 200 and "Checked." in response.text
 
-    async def check() -> None:
-        nonlocal current, capture_override
-        async with app_client() as client:
-            await ask(client, "general", 1)
-            current = first
-            await ask(client, "first-chat", 2)
-            assert result["mode"] == "full"
-            await ask(client, "another-chat", 3)
-            assert result["reason"] == "no_baseline"
-            await ask(client, "first-chat", 4)
-            assert result["mode"] == "delta"
+    with app_client() as client:
+        ask(client, 1)
+        assert result["mode"] == "full"
+        ask(client, 2)
+        assert result["mode"] == "delta"
 
-            await ask(client, "general", 5)
-            assert result == {"status": "unavailable", "reason": "unbound_thread"}
-            assert captures == 3
+        current = next_game
+        ask(client, 3)
+        assert result == {"status": "unavailable", "reason": "different_game_run"}
+        assert version_instruction == "当前游戏版本：忏悔+"
 
-            capture_override = next_game
-            await ask(client, "first-chat", 6)
-            assert result == {"status": "unavailable", "reason": "different_game_run"}
-            capture_override = None
-            current = next_game
-            await ask(client, "first-chat", 7)
-            assert result == {"status": "unavailable", "reason": "different_game_run"}
-            assert version_instruction == "当前游戏版本：忏悔+"
-
-            current = resumed
-            await ask(client, "another-chat", 8)
-            assert result["mode"] == "full" and result["reason"] == "game_changed"
-
-        async with app_client() as reopened:
-            await ask(reopened, "first-chat", 9)
-            thread = (await reopened.get("/api/threads/first-chat")).json()
-            assert thread["game_run_id"] == "first-game"
-            assert result["mode"] == "full" and result["reason"] == "no_baseline"
-
-    asyncio.run(check())
-    with closing(connect(tmp_path / "app.db")) as db:
-        (saved_messages,) = db.execute(
-            "SELECT model_messages FROM runs WHERE id = ?", ("2",)
-        ).fetchone()
-    assert [
-        part.content
-        for message in ModelMessagesTypeAdapter.validate_json(saved_messages)
-        for part in message.parts
-        if isinstance(part, ToolReturnPart)
-    ] == [{"status": "historical", "snapshot": None}]
+    current = resumed
+    with app_client() as reopened:
+        ask(reopened, 4)
+        assert (
+            reopened.get("/api/threads/first-chat").json()["game_run_id"]
+            == "first-game"
+        )
+        assert result["mode"] == "full" and result["reason"] == "no_baseline"

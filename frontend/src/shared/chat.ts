@@ -40,12 +40,11 @@ export interface ChatRunResult {
   reply: ChatMessage
 }
 
-export const threadUpdate = z.strictObject({
-  title: z.string().trim().min(1).max(120).optional(),
-  pinned: z.boolean().optional(),
-  archived: z.boolean().optional(),
-})
-export type ThreadUpdate = z.infer<typeof threadUpdate>
+export interface ThreadUpdate {
+  title?: string
+  pinned?: boolean
+  archived?: boolean
+}
 
 export type ChatEvent =
   | { type: 'text'; delta: string }
@@ -55,10 +54,8 @@ export type ChatEvent =
   | { type: 'tool-args'; callId: string; delta: string }
 
 export const CHAT_MESSAGE_LIMIT = 4000
-import { z } from 'zod'
 
-export const reasoningMode = z.enum(['fast', 'standard', 'deep'])
-export type ReasoningMode = z.infer<typeof reasoningMode>
+export type ReasoningMode = 'fast' | 'standard' | 'deep'
 
 export interface ReplyUsage {
   model: string

@@ -271,11 +271,7 @@ impl Connections {
         let (provider, base_url, model, key) =
             active.unwrap_or(("deepseek", String::new(), "", String::new()));
         let prefix = provider.to_uppercase();
-        let directory = if game.game.directory.is_empty() {
-            self.steam.get_or_init(find_steam_game).clone()
-        } else {
-            PathBuf::from(game.game.directory.replace('/', r"\"))
-        };
+        let directory = self.resolve_game_directory(&game.game);
         let game_bridge = valid_game_directory(&directory)
             .then(|| directory.join("data").join("isaac-agent-bridge"));
         let game_variant = game_bridge
@@ -292,6 +288,19 @@ impl Connections {
             game_bridge,
             game_variant,
         })
+    }
+
+    pub fn game_directory(&self) -> Result<PathBuf, String> {
+        let settings: GameSettings = read_file(&self.game_file)?;
+        Ok(self.resolve_game_directory(&settings.game))
+    }
+
+    fn resolve_game_directory(&self, game: &Game) -> PathBuf {
+        if game.directory.is_empty() {
+            self.steam.get_or_init(find_steam_game).clone()
+        } else {
+            PathBuf::from(game.directory.replace('/', r"\"))
+        }
     }
 
     pub fn resolve_probe(&self, mut probe: Probe) -> Result<Value, String> {
@@ -528,7 +537,7 @@ fn registered_steam_root() -> Option<PathBuf> {
     None
 }
 
-fn valid_game_directory(path: &Path) -> bool {
+pub(super) fn valid_game_directory(path: &Path) -> bool {
     path.is_absolute() && path.join("isaac-ng.exe").is_file()
 }
 

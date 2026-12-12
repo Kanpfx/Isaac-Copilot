@@ -15,6 +15,12 @@ function Invoke-Checked {
 }
 
 $root = Split-Path -Parent $PSScriptRoot
+if ($Mode -eq 'Package') {
+    $config = Get-Content -LiteralPath (Join-Path $root 'frontend/src-tauri/tauri.conf.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+    if ($env:GITHUB_REF_TYPE -eq 'tag' -and $env:GITHUB_REF_NAME -cne "v$($config.version)") {
+        throw "Release tag $env:GITHUB_REF_NAME does not match installer version $($config.version)."
+    }
+}
 $tools = Join-Path $root '.tools'
 $uv = Get-Command uv -CommandType Application -ErrorAction SilentlyContinue
 $uvPath = if ($uv) {
@@ -64,7 +70,7 @@ try {
         } finally {
             Pop-Location
         }
-        Invoke-Checked $python -I -B (Join-Path $PSScriptRoot 'smoke-backend.py')
+        Invoke-Checked $python -I -B (Join-Path $root 'backend/tests/smoke_backend.py')
     }
     Push-Location -LiteralPath (Join-Path $root 'frontend')
     try {
@@ -76,7 +82,6 @@ try {
             Invoke-Checked corepack pnpm exec tauri build --ci --target $target `
                 --config src-tauri/tauri.release.conf.json '--' --locked
 
-            $config = Get-Content -LiteralPath 'src-tauri/tauri.conf.json' -Raw -Encoding UTF8 | ConvertFrom-Json
             $name = "$($config.productName)_$($config.version)_x64-setup.exe"
             $installer = Join-Path $env:CARGO_TARGET_DIR "$target/release/bundle/nsis/$name"
             $exportDir = Join-Path $root 'dist'
@@ -85,6 +90,9 @@ try {
             Copy-Item -LiteralPath $installer -Destination $export -Force
             Write-Host "Installer $export"
             Write-Host "SHA-256 $((Get-FileHash -LiteralPath $export -Algorithm SHA256).Hash)"
+            if ($env:GITHUB_OUTPUT) {
+                Add-Content -LiteralPath $env:GITHUB_OUTPUT -Value "installer=$export" -Encoding utf8
+            }
         }
     } finally {
         Pop-Location

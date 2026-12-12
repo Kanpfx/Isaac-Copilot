@@ -12,7 +12,7 @@ test('groups only consecutive steps and keeps their order after the reply', () =
           { type: 'reasoning', text: '检查当前楼层。' },
           { type: 'reasoning', text: '查一下相关道具。' },
           { type: 'tool', name: 'wiki_lookup', arguments: '{"key":"圣心"}' },
-          { type: 'tool', name: 'wiki_read', arguments: '{"page_id":"C182"}' },
+          { type: 'tool', name: 'wiki_read', arguments: '{"pageid":3501}' },
           { type: 'reasoning', text: '根据结果给出建议。' },
         ],
       }}
@@ -26,6 +26,6 @@ test('groups only consecutive steps and keeps their order after the reply', () =
   expect(groups[0]).toContain('get_game_state')
   expect(groups[1]).toContain('检查当前楼层。\n\n查一下相关道具。')
   expect(groups[2]).toContain('wiki_lookup（&quot;圣心&quot;）')
-  expect(groups[2]).toContain('wiki_read（&quot;C182&quot;）')
+  expect(groups[2]).toContain('wiki_read（3501）')
   expect(groups[3]).toContain('根据结果给出建议。')
 })

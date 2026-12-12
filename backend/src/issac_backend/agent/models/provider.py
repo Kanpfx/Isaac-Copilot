@@ -124,10 +124,7 @@ def turn_model_settings(
     return settings
 
 
-async def test_model_connection(model: Model | None) -> ModelConnectionResult:
-    if not isinstance(model, OpenAIChatModel):
-        return ModelConnectionResult(ok=False, message="请先保存模型服务的 API Key。")
-
+async def test_model_connection(model: OpenAIChatModel) -> ModelConnectionResult:
     settings: DeepSeekModelSettings = {"tool_choice": "auto", "max_tokens": 256}
     if model.system == "deepseek":
         settings.update(thinking_settings("fast"))

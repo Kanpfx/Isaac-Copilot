@@ -15,7 +15,10 @@ const AGENT_AVATAR: &[u8] = include_bytes!("../../../assets/desktop/agent-avatar
 
 pub struct Paths {
     pub data: PathBuf,
-    pub knowledge: PathBuf,
+    pub managed_knowledge: PathBuf,
+    knowledge_override: Option<PathBuf>,
+    development_knowledge: PathBuf,
+    pub bridge: PathBuf,
     pub backend: PathBuf,
     pub development: bool,
 }
@@ -29,14 +32,16 @@ impl Paths {
             None if development => root.join(".dev/profile"),
             None => app.path().app_data_dir()?,
         };
-        let knowledge = match env::var_os("ISSAC_KNOWLEDGE_DB") {
-            Some(path) => PathBuf::from(path),
-            None if development => root.join("data/knowledge/knowledge.db"),
-            // NSIS can remove this directory when the user chooses to delete app data.
-            None => app
-                .path()
-                .app_local_data_dir()?
-                .join("knowledge/knowledge.db"),
+        let managed_knowledge = app
+            .path()
+            .app_local_data_dir()?
+            .join("knowledge/knowledge.db");
+        let knowledge_override = env::var_os("ISSAC_KNOWLEDGE_DB").map(PathBuf::from);
+        let development_knowledge = root.join("data/knowledge/knowledge.db");
+        let bridge = if development {
+            root.join("bridge/isaac-agent-bridge")
+        } else {
+            app.path().resource_dir()?.join("bridge/isaac-agent-bridge")
         };
         let backend = if development {
             root.join("backend")
@@ -45,10 +50,23 @@ impl Paths {
         };
         Ok(Self {
             data,
-            knowledge,
+            managed_knowledge,
+            knowledge_override,
+            development_knowledge,
+            bridge,
             backend,
             development,
         })
+    }
+
+    pub fn knowledge(&self) -> &Path {
+        if let Some(path) = &self.knowledge_override {
+            return path;
+        }
+        if self.development && !self.managed_knowledge.is_file() {
+            return &self.development_knowledge;
+        }
+        &self.managed_knowledge
     }
 
     pub fn artwork(&self) -> Value {

@@ -8,6 +8,7 @@ from pydantic import (
     StringConstraints,
 )
 
+from ..knowledge.text import WIKI_REF_PATTERN
 from ..settings import ReasoningMode
 
 ThreadTitle = Annotated[
@@ -39,7 +40,7 @@ RunStatus = Literal["running", "completed", "stopped", "failed"]
 
 class ChatSource(BaseModel):
     title: str
-    url: AnyHttpUrl
+    url: AnyHttpUrl | Annotated[str, StringConstraints(pattern=WIKI_REF_PATTERN)]
 
 
 class ReplyToolStep(BaseModel):

@@ -4,69 +4,59 @@
 
 ## 整体架构
 
-撒一把由桌面界面、Windows 宿主、本地 Python 后端和游戏内 Lua Mod 组成。桌面与游戏在本机交换状态，后端可接入在线模型或本机模型服务。
+撒一把是面向 Windows 的以撒助手。游戏内 Mod 提供当前一局的状态，本地后端结合游戏快照和 Wiki 知识库向模型提供上下文，桌面界面流式展示回答。后端支持在线模型和本地模型服务。
 
 ```mermaid
 flowchart LR
     UI["React · assistant-ui"] <-->|Tauri IPC| Host["Tauri 2 · Rust"]
     Host <-->|本机 HTTP / SSE| Backend["FastAPI · Pydantic AI Slim"]
-    Backend <-->|本机文件| Game["以撒 Lua Mod"]
-    Backend <-->|模型 API| Model["在线或本机模型"]
-    Backend -->|会话与偏好| User[("用户数据 · SQLite")]
+    Backend <-->|文件消息| Game["Lua Bridge Mod"]
+    Backend <-->|模型 API| Model["在线或本地模型"]
+    Backend -->|读写| User[("会话与偏好 · SQLite")]
+    Backend -->|检索| Wiki[("Wiki 知识库 · SQLite FTS5")]
 ```
 
-| 模块 | 技术栈与职责 |
-| --- | --- |
-| [桌面界面](../frontend/src/) | React、TypeScript、Vite 和 assistant-ui。负责聊天、游戏状态、对话偏好和流式渲染。 |
-| [Windows 宿主](../frontend/src-tauri/src/) | Tauri 2 和系统 WebView2。负责窗口、IPC、目录选择、语音快捷键及后端进程生命周期。 |
-| [本地后端](../backend/src/issac_backend/) | FastAPI、Uvicorn 和 Pydantic AI Slim。负责模型调用、工具执行和会话存储。 |
-| [游戏桥接](../bridge/isaac-agent-bridge/) | Lua Mod。应答连接探测，并按需读取当前一局的游戏快照。 |
+| 模块 | 技术选型 | 职责 |
+| --- | --- | --- |
+| [桌面界面](../frontend/src/) | React、TypeScript、Vite、assistant-ui | 聊天交互、流式渲染和游戏状态展示 |
+| [Windows 宿主](../frontend/src-tauri/src/) | Tauri 2、Rust、系统 WebView2 | 原生窗口、IPC、快捷键和后端进程管理 |
+| [本地后端](../backend/src/issac_backend/) | Python、FastAPI、Uvicorn、Pydantic AI Slim | 对话编排、工具调用和模型接入 |
+| [游戏桥接](../bridge/isaac-agent-bridge/) | Lua Mod | 采集游戏快照并响应后端请求 |
 
-## 主要实现
+## 桌面宿主与流式问答
 
-### 问答与执行记录
+React 界面运行在 Tauri 管理的系统 WebView2 中。Rust 宿主负责 Windows 原生能力，并管理 Python 后端的启动、健康检查和退出。后端监听回环地址，宿主使用启动时生成的令牌调用 FastAPI。
 
-Tauri 启动随包后端，通过带会话令牌的回环 HTTP 调用本地 API。FastAPI 以 SSE 返回文本增量、思考和工具事件，Tauri 使用 Channel 将事件转发给界面。
+FastAPI 将文本增量、模型返回的思考内容和工具调用转换为 SSE 事件。宿主通过 Tauri Channel 将事件转发给 React，assistant-ui 据此更新聊天界面。后端保存每轮执行的状态和结果，宿主可按运行 ID 取回已保存的回复。用户停止生成时，宿主将取消请求传给后端，由后端结束当前轮次。
 
-Agent 通过 Pydantic AI 编排模型和游戏状态工具。每轮有模型调用、工具调用和执行时间上限。对话复用稳定的指令和有界历史，历史中的游戏快照按需压缩。完成后保留模型返回的思考内容、工具调用顺序、引用及用量，界面将相邻工具调用合并展示。
+## Agent 与对话上下文
 
-### 游戏联动
+Pydantic AI 负责模型调用和工具编排。应用可接入 DeepSeek 和兼容 OpenAI Chat Completions 的模型服务。模型根据问题决定是否调用本地工具，后端执行查询并把结果送回模型，供后续工具调用或生成答复。一轮对话设有模型请求、工具调用和执行时间上限。
 
-宿主优先使用手动选择的游戏目录。自动查找时按 Steam 库中的目录名优先寻找忏悔+，再寻找忏悔。Python 与 Lua Mod 通过本机 `data/isaac-agent-bridge/` 下的存档槽文件交换请求和响应。连接成功后，以 Mod 返回的版本作为本轮版本，供 Agent 提示词使用。未连接时根据所选目录名推断版本。
+每轮上下文由用户问题、近期会话、回答偏好和游戏版本组成。历史回放按轮数和序列化后的字节数限制长度，优先保留近期问答，再用剩余预算恢复工具调用与结果。后端将正式回复、来源、用量和执行记录保存在本地，界面可在重新打开会话后展示这些信息。
 
-### 本地数据
+## 游戏快照
 
-| 内容 | 默认位置 |
-| --- | --- |
-| 会话、执行记录和偏好 | `%APPDATA%\io.github.issac.agent\app.db` |
-| 模型连接配置 | `%APPDATA%\io.github.issac.agent\model-providers.json` |
+Lua Bridge Mod 跟踪对局、楼层和房间状态，借助游戏提供的 `LoadData` 和 `SaveData` 接口与 Python 后端交换本地 JSON 消息。后端可以分别发起连接探测和快照请求，并核对返回的请求 ID、对局标识和快照结构，避免把前一局的响应带入当前对话。
 
-应用首次运行时通过 SQLAlchemy 创建用户库，模型 API Key 由 Windows DPAPI 保护。开发模式默认使用 `.dev/profile/`。调试时可以用 `ISSAC_DATA_DIR` 指定独立路径。
+Agent 首次调用游戏状态工具时采集快照，同一轮后续调用复用这份快照。工具可按需返回角色面板、物品栏、当前房间、可见敌人和已揭示地图，也可与同一会话上次采集的快照比较，回答状态变化。会话关联到对应对局，Wiki 精确查询默认采用该轮的游戏版本，选择忏悔或忏悔+适用的属性。
 
-安装版通过 Tauri 的应用数据目录定位用户数据。卸载时勾选「删除应用程序数据」，NSIS 会清理上表中的默认目录。
+## Wiki 知识库
 
-## 中文 Wiki 数据
+Wiki 正文和 Cargo 数据表来自 The Binding of Isaac: Rebirth Wiki 英文站。正文按页面和章节转换为 Markdown，Cargo 数据整理为结构化条目。别名指向条目，条目通过页 ID 与正文关联。属性以 DLC 位掩码区分通用值和版本专属值。FTS5 索引引用章节的显式整数主键，压缩数据库后仍能定位同一章节。构建时先优化全文索引，再通过 `VACUUM INTO` 生成并校验最终数据库。
 
-本仓库及发布安装包不包含或分发《以撒的结合》中文 Wiki 的条目、数据表、原始导出、清洗结果或衍生知识库。
+检索由三个工具完成，模型可以从名称、关键词或已知页面继续查找。
 
-## 开发与打包
+| 工具 | 查询方式 | 返回内容 |
+| --- | --- | --- |
+| `wiki_lookup` | 通过英文名、中文别名或游戏内短 Key 精确匹配 | 页 ID、章节目录和对应游戏版本的属性。名称歧义时返回候选条目。 |
+| `wiki_search` | 用英文关键词检索全部章节，或限定在指定页面内 | 最多五条结果，包含页 ID、页内章节编号和命中摘要。 |
+| `wiki_read` | 按页 ID 读取整页，或额外指定页内章节编号 | 分段返回 Markdown 正文，并提供续读位置。 |
 
-在 Windows 上准备 Node.js 24、Corepack、uv、Rust stable MSVC、Windows C++ Build Tools、Windows SDK 和 WebView2。从仓库根目录在 PowerShell 中运行。
+全文检索使用 SQLite FTS5 的 BM25 排序，页面标题和章节标题的权重高于正文。搜索优先取命中全部关键词的章节，数量不足时再补充部分匹配。工具将查到的条目和正文片段作为模型的回答上下文。后端依据工具结果汇总、去重来源，前端将 Wiki 短链接还原为可点击地址，用于文中引用和回复末尾的来源列表。
 
-```powershell
-# 开发运行
-./scripts/windows.ps1 -Mode Dev
+## 本地存储与分发
 
-# 构建 Windows x64 安装包
-./scripts/windows.ps1 -Mode Package
-```
+应用分别使用用户数据库和 Wiki 数据库。用户库通过 SQLAlchemy 管理会话、回复、执行记录和偏好，模型 API Key 由 Windows DPAPI 加密。Wiki 检索使用 SQLite 的只读连接，安装和更新通过替换数据库文件完成。
 
-开发模式从 `backend/.venv` 启动后端。打包使用 uv 管理的 CPython 3.12 和独立构建环境，经 PyInstaller 冻结后验证后端，再用 NSIS 将桌面程序、运行时、Lua Mod 和许可证打包。安装器导出到 `dist/`，构建命令输出 SHA-256。
-
-锁文件固定前后端与宿主依赖。推送 `v*` 版本标签时，Windows CI 运行检查并构建安装器，将 `.exe` 附到 GitHub Release 草稿，供人工审核发布。 [Windows CI](../.github/workflows/ci.yml)
-
-可以使用以下命令验证冻结后端。
-
-```powershell
-uv run --project backend --locked python scripts/smoke-backend.py
-```
+Python 后端由 PyInstaller 打包，Tauri 使用 NSIS 生成 Windows 安装器。GitHub Actions 对发布标签运行前端、后端和 Rust 检查，并将安装器附到 Release 草稿。Wiki 知识库随同版本独立发布，由应用内的「游戏与数据」页安装。

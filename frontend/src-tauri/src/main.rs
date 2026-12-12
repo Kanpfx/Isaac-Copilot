@@ -3,6 +3,7 @@
 mod backend;
 mod commands;
 mod connections;
+mod game_data;
 mod paths;
 mod windows;
 
@@ -65,6 +66,9 @@ fn main() {
             commands::backend_request,
             commands::load_artwork,
             commands::select_game_directory,
+            commands::get_game_mod,
+            commands::install_game_mod,
+            commands::install_knowledge,
             commands::load_connections,
             commands::save_connection,
             commands::test_model,

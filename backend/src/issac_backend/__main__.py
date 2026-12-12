@@ -47,6 +47,7 @@ def main() -> None:
             game_variant=config.game_variant,
             model=configured_model(config.model),
             knowledge_db=config.knowledge_db,
+            managed_knowledge_db=config.managed_knowledge_db,
             model_config=config.model,
         )
     except (OSError, ValueError, SQLAlchemyError, SQLiteError) as error:

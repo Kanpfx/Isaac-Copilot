@@ -6,18 +6,22 @@ import { Hint } from '../../Hint'
 
 const GameStateContext = createContext<GameState | null>(null)
 
+export function useGameState() {
+  return useContext(GameStateContext)
+}
+
 function describeState(state: GameState | null) {
   if (state === null) return { label: '正在读取游戏状态…' }
   if (state.status === 'waiting')
     return { label: '等待开局', detail: '进入一局后即可读取角色和楼层。' }
   if (state.status === 'stale')
-    return { label: 'Mod 暂未响应', detail: '可在「游戏连接」中测试 Bridge。' }
+    return { label: 'Mod 暂未响应', detail: '可在「游戏与数据」中测试 Bridge。' }
   if (state.status === 'live' && !state.snapshot)
     return { label: '游戏已连接', detail: '正在等待本局状态。' }
 
   const player = state.snapshot?.players.find(entry => entry.player_id === 0)
   if (!state.snapshot || !player)
-    return { label: '游戏状态不可用', detail: '可在「游戏连接」中检查目录与 Mod。' }
+    return { label: '游戏状态不可用', detail: '可在「游戏与数据」中检查目录与 Mod。' }
   const { run } = state.snapshot
   const { health } = player
   const parts = [
@@ -88,7 +92,7 @@ export function GameStatus({
   thread?: ThreadSummary
   onNewGameThread?: () => void
 }) {
-  const state = useContext(GameStateContext)
+  const state = useGameState()
   const ready = backend.state === 'ready'
   const activeGame = ready && state?.status === 'live' ? state.game_run_id : undefined
   const threadGame = thread?.game_run_id

@@ -2,9 +2,9 @@ import sqlite3
 from collections.abc import Iterator
 from contextlib import closing, contextmanager
 from pathlib import Path
-from typing import Literal, TypedDict
+from typing import Literal
 
-KNOWLEDGE_VERSION = 2
+KNOWLEDGE_VERSION = 5
 KnowledgeStatus = Literal["ready", "missing", "unsupported", "invalid"]
 
 
@@ -16,8 +16,7 @@ class UnsupportedKnowledgeVersion(sqlite3.DatabaseError):
 def open_knowledge(database: Path) -> Iterator[sqlite3.Connection]:
     uri = database.resolve().as_uri() + "?mode=ro"
     with closing(sqlite3.connect(uri, uri=True, timeout=1.5)) as connection:
-        version = connection.execute("PRAGMA user_version").fetchone()[0]
-        if version != KNOWLEDGE_VERSION:
+        if connection.execute("PRAGMA user_version").fetchone()[0] != KNOWLEDGE_VERSION:
             raise UnsupportedKnowledgeVersion()
         connection.row_factory = sqlite3.Row
         yield connection
@@ -31,19 +30,19 @@ def knowledge_status(database: Path | None) -> KnowledgeStatus:
         with open_knowledge(database) as connection:
             if connection.execute("PRAGMA quick_check").fetchone()[0] != "ok":
                 return "invalid"
-            connection.execute("SELECT payload FROM items LIMIT 0")
-            connection.execute("SELECT name FROM item_names LIMIT 0")
-            connection.execute("SELECT markdown FROM wiki_pages LIMIT 0")
-            connection.execute(
-                "SELECT section_id, read_prefix FROM wiki_sections LIMIT 0"
-            )
-            connection.execute("SELECT rowid FROM wiki_fts LIMIT 0")
-            connection.execute("SELECT name, section_id FROM wiki_names LIMIT 0")
-            connection.execute("SELECT number FROM wiki_footnotes LIMIT 0")
-            if (
-                connection.execute("SELECT source FROM knowledge_metadata").fetchone()
-                is None
-            ):
+            connection.execute("SELECT title FROM pages LIMIT 0")
+            connection.execute("SELECT id, markdown FROM sections LIMIT 0")
+            connection.execute("SELECT attributes FROM entries LIMIT 0")
+            connection.execute("SELECT name FROM names LIMIT 0")
+            orphan = connection.execute(
+                """
+                SELECT 1 FROM wiki_fts
+                LEFT JOIN sections ON sections.id = wiki_fts.rowid
+                WHERE sections.id IS NULL
+                LIMIT 1
+                """
+            ).fetchone()
+            if orphan is not None:
                 return "invalid"
             return "ready"
     except FileNotFoundError:
@@ -52,17 +51,3 @@ def knowledge_status(database: Path | None) -> KnowledgeStatus:
         return "unsupported"
     except (OSError, sqlite3.Error):
         return "invalid"
-
-
-class WikiPageSource(TypedDict):
-    page_id: int
-    title: str
-    source_url: str
-
-
-def page_source(row: sqlite3.Row) -> WikiPageSource:
-    return {
-        "page_id": row["page_id"],
-        "title": row["display_title"],
-        "source_url": row["source_url"],
-    }

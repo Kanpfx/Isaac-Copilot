@@ -166,7 +166,9 @@ impl Backend {
             .arg("--data-dir")
             .arg(&paths.data)
             .arg("--knowledge-db")
-            .arg(&paths.knowledge);
+            .arg(paths.knowledge())
+            .arg("--managed-knowledge-db")
+            .arg(&paths.managed_knowledge);
         if let Some(bridge) = launch.game_bridge {
             command.arg("--game-bridge").arg(bridge);
         }

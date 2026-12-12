@@ -20,7 +20,7 @@ import {
 } from 'lucide-react'
 import Markdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
-import { CHAT_MESSAGE_LIMIT, type ReasoningMode } from '../../../shared/chat'
+import { CHAT_MESSAGE_LIMIT, type ChatMessage, type ReasoningMode } from '../../../shared/chat'
 import { AppMark } from '../../Artwork'
 import { ChatExecution } from './ChatExecution'
 import { ContextUsage, ReasoningPicker, ReplyStats } from './ChatUsage'
@@ -28,13 +28,23 @@ import { VoiceInput } from './VoiceInput'
 import { threadTitle, type ChatSession } from './useChat'
 import type { MessageDetails } from './useChatRuntime'
 
-const wikiPageBase = 'https://isaac.huijiwiki.com/wiki/'
-
 const prompts = [
   { text: '我这把该拿这个道具吗？', Icon: Sparkles },
   { text: '圣心有什么效果？', Icon: BookOpen },
   { text: '恶魔房何时出现？', Icon: Route },
 ]
+
+const wikiOrigin = 'https://bindingofisaacrebirth.wiki.gg'
+
+function resolveReplyHref(href: string | undefined) {
+  if (!href) return
+  if (/^(?:#|https?:\/\/)/i.test(href)) return href
+  if (!href.startsWith('/wiki/')) return
+  const url = new URL(href, wikiOrigin)
+  if (url.origin === wikiOrigin && url.pathname.startsWith('/wiki/') && url.pathname !== '/wiki/') {
+    return url.href
+  }
+}
 
 function CodeBlock({ children }: { children: ReactNode }) {
   const code = useRef<HTMLPreElement>(null)
@@ -62,18 +72,7 @@ function CodeBlock({ children }: { children: ReactNode }) {
   )
 }
 
-function replyLink(href: string | undefined, fromWiki: boolean) {
-  if (!href || href.startsWith('#') || /^https?:\/\//i.test(href)) return href
-  if (!fromWiki && !href.startsWith('/wiki/')) return
-  try {
-    const url = new URL(href, wikiPageBase)
-    return url.href.startsWith(wikiPageBase) ? url.href : undefined
-  } catch {
-    return undefined
-  }
-}
-
-export function ReplyMarkdown({ text, fromWiki }: { text: string; fromWiki: boolean }) {
+export function ReplyMarkdown({ text }: { text: string }) {
   const footnotePrefix = `reply-${useId()}-`
   return (
     <Markdown
@@ -90,7 +89,7 @@ export function ReplyMarkdown({ text, fromWiki }: { text: string; fromWiki: bool
           'aria-describedby': description,
           children,
         }) => {
-          const url = replyLink(href, fromWiki)
+          const url = resolveReplyHref(href)
           if (!url) return <>{children}</>
           const external = !url.startsWith('#')
           return (
@@ -120,15 +119,24 @@ export function ReplyMarkdown({ text, fromWiki }: { text: string; fromWiki: bool
   )
 }
 
-function MarkdownPart({ text }: { text: string }) {
-  const fromWiki = useAuiState(state => {
-    const { sources, execution } = state.message.metadata.custom as MessageDetails
-    return Boolean(
-      sources?.some(source => source.url.startsWith(wikiPageBase)) ||
-        execution?.steps?.some(step => step.type === 'tool' && step.name.startsWith('wiki_')),
-    )
+export function ReplySources({ sources }: { sources: ChatMessage['sources'] }) {
+  const links = sources?.flatMap(source => {
+    const href = resolveReplyHref(source.url)
+    return href && !href.startsWith('#') ? [{ ...source, href }] : []
   })
-  return <ReplyMarkdown text={text} fromWiki={fromWiki} />
+  if (!links?.length) return null
+  return (
+    <ul className="message-sources" aria-label="引用来源">
+      {links.map(source => (
+        <li key={source.url}>
+          <a href={source.href} target="_blank" rel="noreferrer">
+            {source.title}
+            <ExternalLink size={12} />
+          </a>
+        </li>
+      ))}
+    </ul>
+  )
 }
 
 function UserMessage() {
@@ -151,20 +159,9 @@ function AssistantMessage() {
       <article className="message message--assistant" aria-label="以撒助手">
         <ChatExecution {...details} />
         <div className="message-text markdown">
-          <MessagePrimitive.Parts components={{ Text: MarkdownPart }} />
+          <MessagePrimitive.Parts components={{ Text: ReplyMarkdown }} />
         </div>
-        {details.sources && details.sources.length > 0 && (
-          <ul className="message-sources" aria-label="引用来源">
-            {details.sources.map(source => (
-              <li key={source.url}>
-                <a href={source.url} target="_blank" rel="noreferrer">
-                  {source.title}
-                  <ExternalLink size={12} />
-                </a>
-              </li>
-            ))}
-          </ul>
-        )}
+        <ReplySources sources={details.sources} />
         {details.outcome === 'stopped' && <span className="response-state">已停止</span>}
         {details.outcome === 'failed' && (
           <span className="response-state response-state--failed">
@@ -326,11 +323,7 @@ export function ChatConversation({
               <span role="alert">{storageIssue}</span>
             ) : (
               <p className="composer-intro">
-                <strong>《以撒的结合》</strong>是一款集合了
-                <strong>
-                  推箱子、血统检验、少女换装、宠物养成、地形创造、密室逃脱、鬼屋惊魂、神庙逃亡、弹幕躲避
-                </strong>
-                等等诸多元素的跨世代Roguelite大作。
+                <strong>撒一把 · Isaac Copilot</strong>：查道具、问机制，也能根据当前一局给出建议。
               </p>
             )}
           </div>

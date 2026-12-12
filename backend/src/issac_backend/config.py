@@ -79,6 +79,7 @@ class LaunchConfig:
     game_bridge: Path | None
     game_variant: GameVariant | None
     knowledge_db: Path | None
+    managed_knowledge_db: Path | None
     model: ModelConfig
 
     @classmethod
@@ -88,6 +89,7 @@ class LaunchConfig:
         parser.add_argument("--game-bridge", type=Path)
         parser.add_argument("--game-variant", choices=get_args(GameVariant))
         parser.add_argument("--knowledge-db", type=Path)
+        parser.add_argument("--managed-knowledge-db", type=Path)
         args = parser.parse_args()
         token = getenv("ISSAC_BACKEND_TOKEN")
         if not token:

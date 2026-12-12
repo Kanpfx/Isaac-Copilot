@@ -2,14 +2,9 @@ from pathlib import Path
 
 from pydantic_ai import RunContext, Tool
 
-from ...knowledge.query import (
-    WikiLookupResult,
-    WikiReadResult,
-    lookup_item,
-    read_wiki,
-    search_wiki,
-)
-from ...knowledge.search import WikiSearchResult
+from ...game.models import GameVariant
+from ...knowledge.query import lookup_item, read_wiki
+from ...knowledge.search import search_wiki
 from ..context import TurnGameState
 
 
@@ -17,42 +12,36 @@ def wiki_tools(database: Path | None) -> list[Tool[TurnGameState]]:
     if database is None:
         return []
 
-    def wiki_lookup(ctx: RunContext[TurnGameState], key: str) -> WikiLookupResult:
-        """按名称或 ID 查道具、饰品、卡牌、符文或胶囊效果。核对身份、简介和已知物品属性。
+    def wiki_lookup(
+        ctx: RunContext[TurnGameState], key: str, version: GameVariant | None = None
+    ) -> dict | None:
+        """按短 Key 或中英文名称精确查询，返回 _pageid、章节目录、版本属性及引用用的 ref。
 
         Args:
-            key: 中英文名、别名、拼音或 ID。已知类别时，用 c（道具）、t（饰品）、
-                k（卡牌或符文）、p（已识别的胶囊效果）加数字 ID。
-
-        Returns:
-            found 返回实体、当前版本的已知属性和来源。道具池为该版本的静态资料，版本差异可查正文。
-            ambiguous 或 suggestions 返回待确认的候选。用关联 page_id 搜索或读取详细规则。
+            key: 英文名、中文别名，或数字短 Key。c 为道具，t 为饰品，k 为卡牌、符文或魂石，
+                p 为已识别的胶囊效果，ch 为挑战。名称有歧义时返回 candidates。
+            version: 可选。repentance 为忏悔（DLC 8），repentance_plus 为忏悔+（DLC 16）。
+                DLC 24 表示两个版本均适用。省略时用本轮游戏版本。
         """
-        return lookup_item(database, key, ctx.deps.game_variant)
+        return lookup_item(database, key, version or ctx.deps.game_variant)
 
-    def wiki_search(query: str, page_id: int | None = None) -> WikiSearchResult:
-        """定位机制、联动和攻略的证据。优先使用具体实体名和关键条件。
+    def wiki_search(query: str, pageid: int | None = None) -> list[dict]:
+        """用英文关键词检索 Wiki，返回最多五条摘要、页和章节 ID，以及引用用的 ref。
 
         Args:
-            query: 简短检索词，例如「硫磺火 科技X 联动」或「恶魔房 红心伤害」。
-            page_id: 可选。只检索 Lookup 或 Search 已定位的 Wiki 页面。
-
-        Returns:
-            最多五条命中片段，每条附来源和可传给 Read 的页面、章节 ID。
+            query: 简短英文关键词，例如 technology synergy 或 devil room red heart damage。
+            pageid: 可选。已知页面时传入 Lookup 或 Search 返回的 _pageid。
         """
-        return search_wiki(database, query, page_id)
+        return search_wiki(database, query, pageid)
 
-    def wiki_read(page_id: int, section_id: int | None = None) -> WikiReadResult:
-        """读取已定位的 Wiki 正文，核对机制、触发条件、版本和例外。
+    def wiki_read(pageid: int, sectionid: int | None = None, offset: int = 0) -> dict:
+        """读取 Wiki 正文和引用用的 ref，每次最多 4000 个字符。
 
         Args:
-            page_id: Lookup、Search 或 Read 返回的页面 ID。
-            section_id: 可选。Search 命中或 Read 目录返回的章节 ID。
-
-        Returns:
-            指定章节时返回该段 Markdown 和来源。省略章节时，返回短页正文或长页导言与目录。
-            sections 提供可展开的章节，next_section_id 用于续读同一章节。
+            pageid: Lookup 或 Search 返回的 _pageid。
+            sectionid: 可选。指定该页内的章节编号，省略时顺序读取整页。
+            offset: 可选。续读时使用上次返回的 next_offset，保持页面和章节参数一致。
         """
-        return read_wiki(database, page_id, section_id)
+        return read_wiki(database, pageid, sectionid, offset)
 
     return [Tool(wiki_lookup), Tool(wiki_search), Tool(wiki_read)]

@@ -1,18 +1,16 @@
 import { z } from 'zod'
-import { reasoningMode, type ReasoningMode } from './chat'
+import type { ReasoningMode } from './chat'
 
-export const preferences = z.strictObject({
-  name: z.string().trim().min(1).max(40),
-  theme: z.enum(['system', 'light', 'dark']),
-  proficiency: z.enum(['beginner', 'experienced']),
-  style: z.enum(['professional', 'guiding']),
-  detail: z.enum(['concise', 'balanced', 'detailed']),
-  default_reasoning: reasoningMode,
-  default_web_search: z.boolean(),
-  voice_key: z.string().regex(/^(?:[A-Z0-9]|F(?:[1-9]|1[0-2]))$/),
-})
-
-export type Preferences = z.infer<typeof preferences>
+export interface Preferences {
+  name: string
+  theme: 'system' | 'light' | 'dark'
+  proficiency: 'beginner' | 'experienced'
+  style: 'professional' | 'guiding'
+  detail: 'concise' | 'balanced' | 'detailed'
+  default_reasoning: ReasoningMode
+  default_web_search: boolean
+  voice_key: string
+}
 
 export interface DesktopSettings {
   preferences: Preferences
@@ -98,26 +96,23 @@ export const gameConfiguration = z.strictObject({
   directory: z.string().trim().max(4096),
 })
 
-const activeModel = z.strictObject({ provider: modelProvider, modelId: z.uuid() })
-
-export const connectionUpdate = z.discriminatedUnion('section', [
-  z.strictObject({
-    section: z.literal('provider'),
-    provider: modelProvider,
-    config: modelServiceEdit,
-  }),
-  z.strictObject({ section: z.literal('active-model'), model: activeModel }),
-  z.strictObject({ section: z.literal('game'), game: gameConfiguration }),
-])
-
 export type ModelService = z.infer<typeof modelService>
 export type ModelProbe = z.input<typeof modelProbe>
-export type GameConfiguration = z.infer<typeof gameConfiguration>
-export type ConnectionUpdate = z.input<typeof connectionUpdate>
+type GameConfiguration = z.infer<typeof gameConfiguration>
+
+interface ActiveModel {
+  provider: ModelProvider
+  modelId: string
+}
+
+export type ConnectionUpdate =
+  | { section: 'provider'; provider: ModelProvider; config: z.input<typeof modelServiceEdit> }
+  | { section: 'active-model'; model: ActiveModel }
+  | { section: 'game'; game: GameConfiguration }
 
 export interface ConnectionSettings {
   providers: Partial<Record<ModelProvider, ModelService & { hasApiKey: boolean }>>
-  activeModel: z.infer<typeof activeModel> | null
+  activeModel: ActiveModel | null
   game: GameConfiguration & { defaultDirectory: string }
 }
 

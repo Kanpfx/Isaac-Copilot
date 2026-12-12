@@ -1,5 +1,4 @@
 import logging
-import re
 from asyncio import Lock
 from collections import OrderedDict
 from collections.abc import Awaitable, Callable
@@ -7,6 +6,7 @@ from dataclasses import dataclass, field
 from functools import partial
 from time import monotonic_ns
 from typing import Literal
+from urllib.parse import unquote
 
 from pydantic import ValidationError
 from pydantic_ai import AgentRunResult, CancellationToken
@@ -22,6 +22,7 @@ from starlette.concurrency import run_in_threadpool
 
 from ..agent.context import TurnContext, TurnGameState
 from ..game.models import GameState, GameVariant
+from ..knowledge.text import wiki_links
 from ..settings import ModelInfo, Preferences, ReasoningMode
 from .schemas import (
     ChatSource,
@@ -49,30 +50,9 @@ class RunInProgress(Exception):
     pass
 
 
-def _wiki_entries(part: ToolReturnPart, cited_urls: set[str]) -> list[dict]:
-    result = part.content
-    if not isinstance(result, dict) or result.get("status") != "found":
-        return []
-    if part.tool_name == "wiki_lookup":
-        entity = result.get("entity")
-        return [entity] if isinstance(entity, dict) else []
-    if part.tool_name == "wiki_read":
-        return [result]
-    if part.tool_name == "wiki_search" and isinstance(result.get("results"), list):
-        # Search can return multiple candidates. Keep the URLs used in the reply.
-        return [
-            hit
-            for hit in result["results"]
-            if isinstance(hit, dict)
-            and isinstance(hit.get("source_url"), str)
-            and hit["source_url"] in cited_urls
-        ]
-    return []
-
-
 def _reply_sources(messages: list[ModelMessage], answer: str) -> list[ChatSource]:
     sources: dict[str, ChatSource] = {}
-    cited_urls = set(re.findall(r"https?://[^\s<>()\[\]，。？！；]+", answer))
+    cited = wiki_links(answer)
 
     def add(url: object, title: object) -> None:
         if not isinstance(url, str) or url in sources:
@@ -92,13 +72,24 @@ def _reply_sources(messages: list[ModelMessage], answer: str) -> list[ChatSource
                         if isinstance(source, WebCitationSource):
                             add(source.url, source.title)
             elif isinstance(part, ToolReturnPart):
-                for entry in _wiki_entries(part, cited_urls):
-                    add(
-                        entry.get("source_url"),
-                        entry.get("title")
-                        or entry.get("name_zh")
-                        or entry.get("name_en"),
-                    )
+                if part.tool_name in ("wiki_lookup", "wiki_read") and isinstance(
+                    part.content, dict
+                ):
+                    result = part.content
+                    add(result.get("ref"), result.get("title") or result.get("name"))
+                    for value in result.values():
+                        if isinstance(value, str):
+                            for ref in sorted(cited & wiki_links(value)):
+                                title = unquote(
+                                    ref.removeprefix("/wiki/").split("#", 1)[0]
+                                ).replace("_", " ")
+                                add(ref, title)
+                elif part.tool_name == "wiki_search" and isinstance(part.content, list):
+                    for hit in part.content:
+                        if isinstance(hit, dict):
+                            ref = hit.get("ref")
+                            if isinstance(ref, str) and ref in cited:
+                                add(ref, hit.get("title"))
     return list(sources.values())
 
 
