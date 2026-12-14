@@ -10,7 +10,7 @@ from pydantic import (
     StringConstraints,
 )
 
-from .config import validate_model_base_url
+from .config import Provider, validate_model_base_url
 
 Proficiency = Literal["beginner", "experienced"]
 InteractionStyle = Literal["professional", "guiding"]
@@ -58,7 +58,7 @@ class ModelConnectionResult(BaseModel):
 class ModelProbe(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    provider: Literal["deepseek", "openai"]
+    provider: Provider
     base_url: Annotated[AnyHttpUrl, AfterValidator(validate_model_base_url)]
     model: Annotated[
         str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)

@@ -12,8 +12,10 @@ from pydantic_ai.exceptions import (
 from pydantic_ai.messages import ModelRequest, ToolCallPart, UserPromptPart
 from pydantic_ai.models import Model, ModelRequestParameters
 from pydantic_ai.models.openai import OpenAIChatModel
+from pydantic_ai.models.openrouter import OpenRouterModel
 from pydantic_ai.providers.deepseek import DeepSeekProvider
 from pydantic_ai.providers.openai import OpenAIProvider
+from pydantic_ai.providers.openrouter import OpenRouterProvider
 from pydantic_ai.tools import ToolDefinition
 
 from ...config import (
@@ -70,6 +72,14 @@ def chat_completion_model(
     api_key: str,
     web_search: bool = DEFAULT_WEB_SEARCH,
 ) -> OpenAIChatModel:
+    if provider == "openrouter":
+        return OpenRouterModel(
+            model,
+            provider=OpenRouterProvider(
+                api_key=api_key,
+                http_client=DefaultAsyncHttpxClient(follow_redirects=False),
+            ),
+        )
     if base_url is None:
         base_url = (
             "https://api.openai.com/v1"
@@ -106,7 +116,7 @@ def configured_model(config: ModelConfig | None = None) -> Model | None:
     config = config or ModelConfig.from_env()
     if not config.api_key:
         return None
-    if not config.model and config.provider == "openai":
+    if not config.model and config.provider != "deepseek":
         raise ValueError("请设置 OpenAI 兼容接口的模型 ID。")
     return chat_completion_model(
         config.provider,

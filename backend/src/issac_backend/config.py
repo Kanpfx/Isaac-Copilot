@@ -9,7 +9,7 @@ from pydantic import AnyHttpUrl
 
 from .game.models import GameVariant
 
-Provider = Literal["deepseek", "openai"]
+Provider = Literal["deepseek", "openrouter", "openai"]
 
 
 def validate_model_base_url(url: AnyHttpUrl) -> AnyHttpUrl:
@@ -48,9 +48,10 @@ class ModelConfig:
 
     @classmethod
     def from_env(cls) -> "ModelConfig":
-        provider = (
-            "openai" if getenv("ISSAC_MODEL_PROVIDER") == "openai" else "deepseek"
-        )
+        name = getenv("ISSAC_MODEL_PROVIDER")
+        provider: Provider = "deepseek"
+        if name == "openai" or name == "openrouter":
+            provider = name
         prefix = provider.upper()
         search = getenv("DEEPSEEK_WEB_SEARCH")
         return cls(

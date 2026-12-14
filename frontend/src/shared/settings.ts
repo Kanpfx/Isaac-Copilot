@@ -60,7 +60,7 @@ export const modelBaseUrl = z
       origin +
       pathname
         .replace(/\/+$/, '')
-        .replace(/(?:\/chat\/completions)+$/, '')
+        .replace(/(?:\/+chat\/+completions)+$/, '')
         .replace(/\/+$/, '')
     )
   })

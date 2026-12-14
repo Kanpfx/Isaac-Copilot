@@ -200,6 +200,9 @@ export function ModelSettings({
               setFeedback(undefined)
             }}
           />
+          {provider === 'custom' && base.success && new URL(base.data).pathname === '/' && (
+            <small className="muted">若接口路径为 /v1/chat/completions，请在域名后加上 /v1。</small>
+          )}
           {draft.baseUrl.trim() && !base.success && (
             <small role="status" className="muted">
               {base.error.issues[0].message}

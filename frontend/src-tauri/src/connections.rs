@@ -43,7 +43,8 @@ impl Provider {
     fn backend_provider(self) -> &'static str {
         match self {
             Self::Deepseek => "deepseek",
-            Self::Openrouter | Self::Custom => "openai",
+            Self::Openrouter => "openrouter",
+            Self::Custom => "openai",
         }
     }
 }
@@ -477,8 +478,11 @@ fn normalize_base(value: &str) -> Result<String, String> {
         return Err("远程模型服务必须使用 HTTPS，本机回环地址可使用 HTTP。".into());
     }
     let mut path = url.path().trim_end_matches('/');
-    while let Some(prefix) = path.strip_suffix("/chat/completions") {
-        path = prefix.trim_end_matches('/');
+    while let Some(prefix) = path.strip_suffix("/completions") {
+        let Some(base) = prefix.trim_end_matches('/').strip_suffix("/chat") else {
+            break;
+        };
+        path = base.trim_end_matches('/');
     }
     Ok(url.origin().ascii_serialization() + path)
 }
@@ -659,6 +663,12 @@ mod tests {
             Provider::Openrouter
                 .base_url("https://api.deepseek.com")
                 .is_err()
+        );
+        assert_eq!(
+            Provider::Custom
+                .base_url("https://example.com/api/v1//chat//completions/")
+                .unwrap(),
+            "https://example.com/api/v1"
         );
         assert!(Provider::Custom.base_url("http://example.com/v1").is_err());
         assert!(Provider::Custom.base_url("http://[::1]:1234/v1").is_ok());

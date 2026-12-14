@@ -8,6 +8,7 @@ import httpx2
 import pytest
 from fastapi.testclient import TestClient
 from pydantic_ai.models.openai import OpenAIChatModel
+from pydantic_ai.models.openrouter import OpenRouterModel
 from pydantic_ai.providers.deepseek import DeepSeekProvider
 
 from issac_backend.agent.models.deepseek_search import DeepSeekSearchModel
@@ -52,6 +53,16 @@ def test_deepseek_search_is_opt_in(monkeypatch: pytest.MonkeyPatch) -> None:
 
     monkeypatch.setenv("DEEPSEEK_BASE_URL", "https://relay.example.test")
     assert type(configured_model()) is OpenAIChatModel
+
+
+def test_openrouter_uses_native_model(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("ISSAC_MODEL_PROVIDER", "openrouter")
+    monkeypatch.setenv("OPENROUTER_API_KEY", "test-key")
+    monkeypatch.setenv("OPENROUTER_MODEL", "openai/gpt-4o")
+    model = configured_model()
+    assert isinstance(model, OpenRouterModel)
+    assert model.system == "openrouter"
+    assert model.base_url.rstrip("/") == "https://openrouter.ai/api/v1"
 
 
 def test_connection_probe_checks_draft_model_without_activating_it(
