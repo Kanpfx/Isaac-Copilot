@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { Ellipsis, Eye, EyeOff, Plus } from 'lucide-react'
 import { DropdownMenu, RadioGroup } from 'radix-ui'
+import { reportIssue } from '../../../platform/desktop'
 import type { BackendStatus } from '../../../shared/backend'
 import {
   modelBaseUrl,
@@ -133,6 +134,7 @@ export function ModelSettings({
       const result = await window.desktop.testModelConnection(parsed.data)
       setFeedback({ text: `${parsed.data.model} · ${result.message}`, error: !result.ok })
     } catch {
+      reportIssue('ModelProbe')
       setFeedback({ text: '无法完成连接测试，请重试。', error: true })
     } finally {
       setWorking(undefined)

@@ -1,4 +1,6 @@
+import logging
 from asyncio import timeout
+from time import monotonic
 
 from openai import APIError, DefaultAsyncHttpxClient
 from pydantic import AnyHttpUrl
@@ -20,6 +22,7 @@ from ...config import (
     is_official_deepseek,
     validate_model_base_url,
 )
+from ...diagnostics import error_details, model_details
 from ...settings import (
     DEFAULT_WEB_SEARCH,
     ModelConnectionResult,
@@ -28,6 +31,7 @@ from ...settings import (
 )
 from .deepseek_search import DeepSeekModelSettings, DeepSeekSearchModel
 
+logger = logging.getLogger(__name__)
 DEEPSEEK_MODELS = {"deepseek-flash", "deepseek-v4-pro"}
 
 
@@ -125,6 +129,19 @@ def turn_model_settings(
 
 
 async def test_model_connection(model: OpenAIChatModel) -> ModelConnectionResult:
+    started = monotonic()
+
+    def result(ok: bool, message: str, detail: str) -> ModelConnectionResult:
+        logger.log(
+            logging.INFO if ok else logging.WARNING,
+            "Model probe %s %s elapsed_ms=%d %s",
+            "succeeded" if ok else "failed",
+            model_details(model),
+            (monotonic() - started) * 1000,
+            detail,
+        )
+        return ModelConnectionResult(ok=ok, message=message)
+
     settings: DeepSeekModelSettings = {"tool_choice": "auto", "max_tokens": 256}
     if model.system == "deepseek":
         settings.update(thinking_settings("fast"))
@@ -155,14 +172,13 @@ async def test_model_connection(model: OpenAIChatModel) -> ModelConnectionResult
                     isinstance(part, ToolCallPart) and part.tool_name == tool.name
                     for part in stream.get().parts
                 ):
-                    return ModelConnectionResult(
-                        ok=False,
-                        message="接口已响应，但模型未返回工具调用。请检查模型的工具支持。",
+                    return result(
+                        False,
+                        "接口已响应，但模型未返回工具调用。请检查模型的工具支持。",
+                        "reason=no_tool_call",
                     )
-    except TimeoutError:
-        return ModelConnectionResult(
-            ok=False, message="连接超时，请检查网络和 Base URL。"
-        )
+    except TimeoutError as error:
+        return result(False, "连接超时，请检查网络和 Base URL。", error_details(error))
     except ModelHTTPError as error:
         if error.status_code in (401, 403):
             message = "鉴权失败，请检查 API Key 和模型权限。"
@@ -170,9 +186,7 @@ async def test_model_connection(model: OpenAIChatModel) -> ModelConnectionResult
             message = "请求被限流，请检查服务额度后重试。"
         else:
             message = f"服务返回 HTTP {error.status_code}，请检查 Model 和 Base URL。"
-        return ModelConnectionResult(ok=False, message=message)
-    except (APIError, ModelAPIError, UnexpectedModelBehavior):
-        return ModelConnectionResult(
-            ok=False, message="连接失败，请检查网络和服务配置。"
-        )
-    return ModelConnectionResult(ok=True, message="模型连接成功，支持流式工具调用。")
+        return result(False, message, error_details(error))
+    except (APIError, ModelAPIError, UnexpectedModelBehavior) as error:
+        return result(False, "连接失败，请检查网络和服务配置。", error_details(error))
+    return result(True, "模型连接成功，支持流式工具调用。", "tool_call=true")

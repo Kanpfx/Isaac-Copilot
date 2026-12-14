@@ -1,5 +1,5 @@
 import { createRoot } from 'react-dom/client'
-import { desktop } from '../platform/desktop'
+import { desktop, reportIssue } from '../platform/desktop'
 import { App } from './App'
 import './styles.css'
 
@@ -9,4 +9,6 @@ if (!container) {
 }
 
 window.desktop = desktop
+window.addEventListener('error', event => reportIssue('Error', event))
+window.addEventListener('unhandledrejection', () => reportIssue('UnhandledRejection'))
 createRoot(container).render(<App />)

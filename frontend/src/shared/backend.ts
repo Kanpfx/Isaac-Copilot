@@ -61,6 +61,7 @@ export type KnowledgeInstall =
 export interface DesktopApi {
   onBackendStatus(listener: (status: BackendStatus) => void): () => void
   restartBackend(): void
+  openLogs(): Promise<void>
   loadArtwork(): Promise<DesktopArtwork>
   getGameState(): Promise<GameState>
   pingGameBridge(): Promise<GameState>

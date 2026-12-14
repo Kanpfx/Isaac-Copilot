@@ -6,7 +6,7 @@ from pathlib import Path
 from secrets import compare_digest
 from typing import Annotated, Literal, cast
 
-from fastapi import Depends, FastAPI, Header, HTTPException
+from fastapi import Depends, FastAPI, Header, HTTPException, Request, Response
 from pydantic import BaseModel
 from pydantic_ai.models import Model
 from pydantic_ai.models.function import FunctionModel
@@ -24,9 +24,10 @@ from .api.voice import voice_router
 from .chat.runs import ChatRuns
 from .chat.store import APP_DB_NAME, ChatStore
 from .config import ModelConfig
+from .diagnostics import error_details
 from .game.mailbox import GameMailbox
 from .game.models import GameState, GameVariant
-from .knowledge.database import knowledge_status
+from .knowledge.database import KNOWLEDGE_VERSION, knowledge_status
 
 logger = logging.getLogger(__name__)
 
@@ -63,6 +64,19 @@ def create_app(
     app = FastAPI(
         title="Issac Backend", version=version("issac-backend"), lifespan=lifespan
     )
+
+    @app.exception_handler(Exception)
+    async def unexpected_error(request: Request, error: Exception) -> Response:
+        route = request.scope.get("route")
+        logger.error(
+            "Unhandled backend error route=%s %s",
+            getattr(route, "path", None),
+            error_details(error),
+        )
+        return Response(
+            "Internal Server Error", status_code=500, media_type="text/plain"
+        )
+
     expected = f"Bearer {token}".encode() if token is not None else None
     if expected is not None:
         app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1"])
@@ -112,8 +126,9 @@ def create_app(
         status = knowledge_status(knowledge_db)
         logger.log(
             logging.INFO if status == "ready" else logging.WARNING,
-            "Knowledge database status=%s",
+            "Knowledge database status=%s expected_schema=%d",
             status,
+            KNOWLEDGE_VERSION,
         )
         config = model_config or ModelConfig.from_env()
         speech_key = config.speech_key()

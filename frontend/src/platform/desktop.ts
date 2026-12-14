@@ -3,6 +3,23 @@ import { listen, type UnlistenFn } from '@tauri-apps/api/event'
 import type { BackendStatus, DesktopApi } from '../shared/backend'
 import type { ChatEvent } from '../shared/chat'
 
+export function reportIssue(
+  issue:
+    | 'Error'
+    | 'UnhandledRejection'
+    | 'Subscription'
+    | 'BackendRestart'
+    | 'ModelProbe'
+    | 'KnowledgeRelease'
+    | 'KnowledgeInstall',
+  event?: ErrorEvent,
+) {
+  // Never forward arbitrary rejection values or exception messages.
+  void invoke('renderer_issue', { issue, line: event?.lineno, column: event?.colno }).catch(
+    () => {},
+  )
+}
+
 function subscribe<T>(event: string, listener: (value: T) => void, onReady?: () => Promise<void>) {
   let dispose: UnlistenFn | undefined
   let active = true
@@ -17,7 +34,7 @@ function subscribe<T>(event: string, listener: (value: T) => void, onReady?: () 
       dispose = unlisten
       return onReady?.()
     })
-    .catch(() => {})
+    .catch(() => reportIssue('Subscription'))
   return () => {
     active = false
     dispose?.()
@@ -50,8 +67,9 @@ export const desktop: DesktopApi = {
     }
   },
   restartBackend() {
-    void invoke('backend_restart').catch(() => {})
+    void invoke('backend_restart').catch(() => reportIssue('BackendRestart'))
   },
+  openLogs: () => invoke('open_logs'),
   loadArtwork: () => invoke('load_artwork'),
   getGameState: () => request('game'),
   pingGameBridge: () => request('ping'),

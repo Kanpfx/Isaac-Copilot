@@ -1,4 +1,5 @@
 import { BookOpen, CodeXml, ExternalLink, Image } from 'lucide-react'
+import { useState } from 'react'
 import { version } from '../../../../package.json'
 import { AppMark } from '../../Artwork'
 
@@ -90,6 +91,7 @@ const sourceGroups = [
 ]
 
 export function SettingsAbout() {
+  const [logError, setLogError] = useState(false)
   return (
     <div className="settings-about">
       <header className="about-product">
@@ -99,6 +101,22 @@ export function SettingsAbout() {
           <p className="muted">版本 v{version}</p>
         </div>
       </header>
+
+      <section className="about-diagnostics">
+        <h4>诊断</h4>
+        <p className="muted">运行日志仅保存在本机，分享前请检查服务域名和模型名称。</p>
+        <button
+          type="button"
+          className="secondary-button"
+          onClick={() => {
+            setLogError(false)
+            void window.desktop.openLogs().catch(() => setLogError(true))
+          }}
+        >
+          打开日志文件夹
+        </button>
+        {logError && <p role="alert">无法打开日志文件夹。</p>}
+      </section>
 
       <section className="about-credits" aria-labelledby="about-credits-title">
         <h4 id="about-credits-title">许可与致谢</h4>

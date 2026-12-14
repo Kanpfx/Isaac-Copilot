@@ -1,4 +1,5 @@
 import { Database, FolderOpen, Puzzle, type LucideIcon } from 'lucide-react'
+import { reportIssue } from '../../../platform/desktop'
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import type {
   BackendStatus,
@@ -274,6 +275,7 @@ function KnowledgeConfiguration({ ready, busy }: { ready: boolean; busy: boolean
       if (result.ok) setRelease(result)
       else setFeedback({ text: result.message, error: true })
     } catch {
+      reportIssue('KnowledgeRelease')
       setFeedback({ text: '无法读取数据库发布信息，请重试。', error: true })
     } finally {
       setLoadingRelease(false)
@@ -300,6 +302,7 @@ function KnowledgeConfiguration({ ready, busy }: { ready: boolean; busy: boolean
         setFeedback({ text: '数据库已保存。请重启应用以启用。' })
       }
     } catch (error) {
+      reportIssue('KnowledgeInstall')
       setInstallError(typeof error === 'string' ? error : '数据库安装未完成。')
     } finally {
       setInstalling(false)

@@ -186,6 +186,8 @@ class GameMailbox:
         if issue != self._issue:
             if issue is not None:
                 logger.warning("Game bridge issue=%s", issue)
+            else:
+                logger.info("Game bridge issue cleared previous=%s", self._issue)
             self._issue = issue
 
     async def _select(self) -> Slot | None:
@@ -195,6 +197,8 @@ class GameMailbox:
             return None
         run = slot.run if slot is not None and slot.message.type != "closed" else None
         if run != self._run:
+            if self._last_seen is not None:
+                logger.info("Game bridge disconnected")
             self._run = run
             self._game_run_id = None
             self._last_seen = None
@@ -260,6 +264,13 @@ class GameMailbox:
                     ):
                         self._connection_epoch += 1
                         self._last_snapshot = None
+                    if (
+                        self._last_seen is None
+                        or received - self._last_seen >= STALE_AFTER
+                    ):
+                        logger.info(
+                            "Game bridge connected variant=%s", message.game_variant
+                        )
                     self._last_seen = received
                     self._variant = message.game_variant
                     # Scope the saved ID to this installation and slot, and keep its seed private.

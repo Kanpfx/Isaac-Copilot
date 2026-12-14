@@ -1,6 +1,7 @@
 import logging
 from collections.abc import AsyncGenerator, Iterator
 from contextlib import aclosing
+from time import monotonic
 from typing import Annotated
 from uuid import uuid4
 
@@ -39,6 +40,7 @@ from ..agent.models.provider import turn_model_settings
 from ..chat.runs import ChatRun, ChatRuns, DuplicateRun, RunInProgress
 from ..chat.schemas import ChatRunResult, ReplyError
 from ..chat.store import ChatStore
+from ..diagnostics import error_details, model_details
 from ..settings import ModelInfo, TurnOptions
 
 MESSAGE_LIMIT = 4000
@@ -59,7 +61,7 @@ class ChatInput(TurnOptions):
     ]
 
 
-def _reply_error(run_id: str, error: Exception) -> ReplyError:
+def _reply_error(run_id: str, error: Exception, details: str) -> ReplyError:
     code = "model_error"
     message = "模型请求失败，请检查模型配置和网络连接。"
     http_status = error.status_code if isinstance(error, ModelHTTPError) else None
@@ -78,11 +80,11 @@ def _reply_error(run_id: str, error: Exception) -> ReplyError:
     elif isinstance(error, SQLAlchemyError):
         code, message = "storage", "无法保存回复，请检查本地会话数据库。"
     logger.warning(
-        "Chat run failed run_id=%s code=%s error=%s http_status=%s",
+        "Chat run failed run_id=%s code=%s %s %s",
         run_id,
         code,
-        type(error).__name__,
-        http_status,
+        error_details(error),
+        details,
     )
     return ReplyError(code=code, message=message)
 
@@ -149,6 +151,7 @@ async def _stream_run(
     agent: Agent[TurnContext, str], runs: ChatRuns, run: ChatRun
 ) -> AsyncGenerator[dict[str, str]]:
     context = run.context
+    started = monotonic()
     part_ids: dict[int, str] = {}
     try:
         async with agent.run_stream_events(
@@ -177,7 +180,10 @@ async def _stream_run(
             await runs.interrupt(run, "stopped")
             yield {"type": "finish"}
         else:
-            failure = _reply_error(run.id, error)
+            elapsed = int((monotonic() - started) * 1000)
+            failure = _reply_error(
+                run.id, error, f"{model_details(agent.model)} elapsed_ms={elapsed}"
+            )
             await runs.interrupt(run, "failed", error=failure)
             yield {"type": "error", **failure.model_dump()}
 

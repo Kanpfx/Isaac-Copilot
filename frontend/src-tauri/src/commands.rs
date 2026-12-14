@@ -184,7 +184,10 @@ pub(super) async fn select_game_directory(app: AppHandle) -> Result<Option<Strin
 
 #[tauri::command]
 pub(super) fn load_connections(desktop: State<'_, Desktop>) -> Result<Value, String> {
-    desktop.connections.load()
+    desktop
+        .connections
+        .load()
+        .inspect_err(|_| log::warn!("Failed to load connections"))
 }
 
 #[tauri::command]
@@ -212,6 +215,7 @@ pub(super) async fn install_game_mod(
     tauri::async_runtime::spawn_blocking(move || game_data::install_mod(&current, &source))
         .await
         .map_err(|_| "Bridge 安装未完成。")?
+        .inspect_err(|_| log::warn!("Bridge installation failed"))
 }
 
 #[tauri::command]
@@ -279,7 +283,10 @@ pub(super) async fn save_connection(
     }
     let saved = match desktop.connections.save(update) {
         Ok(saved) => saved,
-        Err(message) => return Ok(failed(message)),
+        Err(message) => {
+            log::warn!("Failed to save connection");
+            return Ok(failed(message));
+        }
     };
     if saved.reload {
         desktop
@@ -307,7 +314,10 @@ pub(super) async fn test_model(
     };
     let target = match desktop.connections.resolve_probe(target) {
         Ok(target) => target,
-        Err(message) => return Ok(failed(message)),
+        Err(message) => {
+            log::warn!("Model probe configuration unavailable");
+            return Ok(failed(message));
+        }
     };
     let request = endpoint
         .request(Method::POST, &["api", "settings", "test-model"])

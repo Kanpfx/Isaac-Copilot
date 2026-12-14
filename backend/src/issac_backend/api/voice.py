@@ -1,4 +1,5 @@
 import ctypes
+import logging
 import sys
 from ctypes import wintypes
 from io import BytesIO
@@ -8,6 +9,10 @@ from wave import open as open_wave
 
 import httpx2
 from fastapi import APIRouter, Request
+
+from ..diagnostics import error_details
+
+logger = logging.getLogger(__name__)
 
 ASR_URL = "https://api.deepseek.com/v1/tools/asr"
 MAX_WAV_SIZE = 44 + 16_000 * 2 * 30
@@ -86,12 +91,14 @@ def voice_router(api_key: str) -> APIRouter:
             response.raise_for_status()
             result = response.json()
         except httpx2.HTTPStatusError as error:
+            logger.warning("Voice transcription failed %s", error_details(error))
             if error.response.status_code in (401, 403):
                 return {"error": "DeepSeek 转写鉴权失败，请检查 API Key。"}
             if error.response.status_code == 429:
                 return {"error": "DeepSeek 转写请求过多，请稍后重试。"}
             return {"error": "DeepSeek 暂时无法转写，请稍后重试。"}
-        except (httpx2.RequestError, ValueError):
+        except (httpx2.RequestError, ValueError) as error:
+            logger.warning("Voice transcription failed %s", error_details(error))
             return {"error": "语音转写失败，请检查网络后重试。"}
 
         text = result.get("text") if isinstance(result, dict) else None

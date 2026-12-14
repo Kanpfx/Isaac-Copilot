@@ -108,7 +108,7 @@ pub fn start_voice(app: AppHandle) {
     {
         std::thread::spawn(|| {
             if let Err(error) = listen_for_voice_key() {
-                eprintln!("Could not register voice input: {error}");
+                log::warn!("Could not register voice input: {error}");
             }
         });
     }

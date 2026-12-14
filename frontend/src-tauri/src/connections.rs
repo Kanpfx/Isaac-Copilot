@@ -65,7 +65,15 @@ struct Service {
 impl Service {
     fn key(&self) -> Option<String> {
         let bytes = STANDARD.decode(self.encrypted_key.as_deref()?).ok()?;
-        String::from_utf8(unprotect(&bytes).ok()?)
+        let decrypted = unprotect(&bytes)
+            .inspect_err(|error| {
+                log::warn!(
+                    "Credential decryption failed os_error={:?}",
+                    error.raw_os_error()
+                )
+            })
+            .ok()?;
+        String::from_utf8(decrypted)
             .ok()
             .filter(|key| !key.is_empty())
     }
@@ -410,7 +418,14 @@ fn edit_service(
         KeyEdit::Clear => None,
         KeyEdit::Replace(mut key) => {
             trim_field(&mut key, 4096, false)?;
-            Some(STANDARD.encode(protect(key.as_bytes()).map_err(|_| "无法访问系统加密存储。")?))
+            let encrypted = protect(key.as_bytes()).map_err(|error| {
+                log::warn!(
+                    "Credential encryption failed os_error={:?}",
+                    error.raw_os_error()
+                );
+                "无法访问系统加密存储。"
+            })?;
+            Some(STANDARD.encode(encrypted))
         }
     };
     let service = Service {

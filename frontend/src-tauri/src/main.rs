@@ -17,12 +17,41 @@ use connections::Connections;
 use paths::Paths;
 use reqwest::Url;
 use tauri::{
-    Manager, RunEvent, WebviewWindowBuilder,
+    AppHandle, Manager, RunEvent, WebviewWindowBuilder,
     webview::{NewWindowResponse, PageLoadEvent},
 };
+use tauri_plugin_log::{RotationStrategy, Target, TargetKind, TimezoneStrategy};
 use tauri_plugin_opener::OpenerExt;
 use tokio::sync::Mutex;
 use tokio_util::sync::CancellationToken;
+
+#[tauri::command]
+fn open_logs(app: AppHandle, desktop: tauri::State<'_, Desktop>) -> Result<(), ()> {
+    let path = desktop.paths.data.join("logs");
+    app.opener()
+        .open_path(path.to_string_lossy(), None::<&str>)
+        .map_err(|_| ())
+}
+
+#[derive(serde::Deserialize, Debug)]
+enum RendererIssue {
+    Error,
+    UnhandledRejection,
+    Subscription,
+    BackendRestart,
+    ModelProbe,
+    KnowledgeRelease,
+    KnowledgeInstall,
+}
+
+#[tauri::command]
+fn renderer_issue(issue: RendererIssue, line: Option<u32>, column: Option<u32>) {
+    log::warn!(
+        "Renderer issue={issue:?} line={} column={}",
+        line.unwrap_or_default(),
+        column.unwrap_or_default()
+    );
+}
 
 struct ActiveChat {
     id: String,
@@ -61,6 +90,8 @@ fn main() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .invoke_handler(tauri::generate_handler![
+            open_logs,
+            renderer_issue,
             commands::backend_status,
             commands::backend_restart,
             commands::backend_request,
@@ -79,6 +110,25 @@ fn main() {
         ])
         .setup(|app| {
             let paths = Paths::resolve(app.handle())?;
+            let logging = tauri_plugin_log::Builder::new()
+                .targets([Target::new(TargetKind::Folder {
+                    path: paths.data.join("logs"),
+                    file_name: Some("desktop".into()),
+                })])
+                .timezone_strategy(TimezoneStrategy::UseLocal)
+                .level(log::LevelFilter::Info)
+                .filter(|meta| meta.target().starts_with(module_path!()))
+                .max_file_size(512_000)
+                .rotation_strategy(RotationStrategy::KeepSome(2))
+                .build();
+            if app.handle().plugin(logging).is_err() {
+                eprintln!("Could not initialize desktop logging");
+            }
+            log::info!(
+                "Desktop started version={} development={}",
+                app.package_info().version,
+                paths.development
+            );
             let connections = Connections::new(&paths.data);
             app.manage(Desktop {
                 paths,

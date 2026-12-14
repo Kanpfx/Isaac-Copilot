@@ -1677,6 +1677,10 @@ svg {
 .about-product p {
   margin-block-start: 2px;
 }
+.about-diagnostics {
+  justify-items: start;
+}
+.about-diagnostics,
 .about-credits {
   display: grid;
   gap: var(--space-2);

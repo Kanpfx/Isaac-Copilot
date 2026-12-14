@@ -39,10 +39,16 @@ def zip_database(database: bytes, license_name: str = NOTICE_NAME) -> bytes:
     return output.getvalue()
 
 
-def test_release_not_available_and_authentication(tmp_path: Path, monkeypatch) -> None:
+def test_release_not_available_and_authentication(
+    tmp_path: Path, monkeypatch, caplog
+) -> None:
+    status = 404
+
     def serve(request: httpx2.Request) -> httpx2.Response:
         assert str(request.url) == RELEASE
-        return httpx2.Response(404)
+        return httpx2.Response(
+            status, headers={"x-ratelimit-remaining": "0"}, text="private-body"
+        )
 
     monkeypatch.setattr(
         knowledge,
@@ -67,6 +73,10 @@ def test_release_not_available_and_authentication(tmp_path: Path, monkeypatch) -
             ]
             is False
         )
+        status = 403
+        assert client.get("/api/knowledge/release").json()["ok"] is False
+        assert "http_status=403 reason=rate_limit" in caplog.text
+        assert "private-body" not in caplog.text
     assert not target.parent.exists()
 
 

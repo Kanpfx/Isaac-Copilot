@@ -62,8 +62,19 @@ async fn request_json(request: RequestBuilder, seconds: u64) -> Result<Value, St
         .timeout(Duration::from_secs(seconds))
         .send()
         .await
-        .map_err(|_| "无法连接本地后端。")?;
+        .map_err(|error| {
+            log::warn!(
+                "Backend request failed timeout={} connect={}",
+                error.is_timeout(),
+                error.is_connect()
+            );
+            "无法连接本地后端。"
+        })?;
     if !response.status().is_success() {
+        log::warn!(
+            "Backend request failed http_status={}",
+            response.status().as_u16()
+        );
         return Err(format!(
             "本地接口返回 HTTP {}。",
             response.status().as_u16()
@@ -72,10 +83,10 @@ async fn request_json(request: RequestBuilder, seconds: u64) -> Result<Value, St
     if response.status() == StatusCode::NO_CONTENT {
         return Ok(Value::Null);
     }
-    response
-        .json()
-        .await
-        .map_err(|_| "本地后端响应无效。".into())
+    response.json().await.map_err(|_| {
+        log::warn!("Invalid backend JSON response");
+        "本地后端响应无效。".into()
+    })
 }
 
 struct Running {
@@ -133,7 +144,10 @@ impl Backend {
         }
         let started = match connections.launch() {
             Ok(launch) => self.start(app, paths, launch).await,
-            Err(message) => Err(message),
+            Err(message) => {
+                log::error!("Backend startup failed stage=connections");
+                Err(message)
+            }
         };
         match started {
             Ok(running) => *process = Some(running),
@@ -195,6 +209,9 @@ impl Backend {
             .creation_flags(CREATE_NO_WINDOW)
             .kill_on_drop(true)
             .spawn()
+            .inspect_err(|error| {
+                log::error!("Backend spawn failed os_error={:?}", error.raw_os_error())
+            })
             .map_err(|error| format!("无法启动本地后端（{error}）。"))?;
         let stdin = child.stdin.take();
         let stdout = child.stdout.take().expect("backend stdout pipe");
@@ -202,6 +219,7 @@ impl Backend {
         let endpoint = match ready {
             Ok(Ok(endpoint)) => endpoint,
             failed => {
+                log::error!("Backend health check failed timeout={}", failed.is_err());
                 drop(stdin);
                 close_child(&mut child).await;
                 return Err(match failed {
@@ -217,6 +235,7 @@ impl Backend {
         let status = self.status.clone();
         let closed = endpoint.closed.clone();
         // Publish Ready before handing the child to its exit watcher.
+        log::info!("Backend ready");
         publish(&app, &status, BackendStatus::Ready);
         tauri::async_runtime::spawn(async move {
             tokio::select! {
@@ -227,6 +246,7 @@ impl Backend {
                     close_child(&mut child).await;
                 }
                 result = child.wait() => {
+                    log::error!("Unexpected backend exit code={:?}", result.as_ref().ok().and_then(|status| status.code()));
                     closed.cancel();
                     configure_voice(None);
                     drop(stdin);

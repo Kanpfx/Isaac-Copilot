@@ -55,7 +55,7 @@ def test_deepseek_search_is_opt_in(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def test_connection_probe_checks_draft_model_without_activating_it(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog
 ) -> None:
     target = {
         "provider": "openai",
@@ -104,9 +104,16 @@ def test_connection_probe_checks_draft_model_without_activating_it(
 
         response = completion(({"content": "OK"}, "stop"))
         assert not client.post(path, json=target).json()["ok"]
+        assert "reason=no_tool_call" in caplog.text
+        response = httpx2.Response(401, json={"error": {"message": "private-detail"}})
+        assert not client.post(path, json=target).json()["ok"]
+        assert "http_status=401" in caplog.text
+        assert "model=vendor/local" in caplog.text
+        assert "test-key" not in caplog.text
+        assert "private-detail" not in caplog.text
         response = httpx2.Response(307, headers={"Location": "http://redirect.test"})
         assert not client.post(path, json=target).json()["ok"]
-        assert len(requests) == 3
+        assert len(requests) == 4
         assert client.get("/api/settings").json()["model"]["name"] == "本地演示"
 
 
