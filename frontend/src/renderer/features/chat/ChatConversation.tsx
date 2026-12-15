@@ -1,3 +1,4 @@
+import { useTranslation } from '../../i18n'
 import {
   ActionBarPrimitive,
   ComposerPrimitive,
@@ -47,6 +48,7 @@ function resolveReplyHref(href: string | undefined) {
 }
 
 function CodeBlock({ children }: { children: ReactNode }) {
+  const t = useTranslation()
   const code = useRef<HTMLPreElement>(null)
   const [copyStatus, setCopyStatus] = useState<'idle' | 'copied' | 'failed'>('idle')
   async function copyCode() {
@@ -63,7 +65,11 @@ function CodeBlock({ children }: { children: ReactNode }) {
         <button type="button" className="message-button" onClick={() => void copyCode()}>
           {copyStatus === 'copied' ? <Check size={16} /> : <Copy size={16} />}
           <span aria-live="polite">
-            {copyStatus === 'copied' ? '已复制' : copyStatus === 'failed' ? '重试复制' : '复制代码'}
+            {copyStatus === 'copied'
+              ? t('已复制')
+              : copyStatus === 'failed'
+                ? t('重试复制')
+                : t('复制代码')}
           </span>
         </button>
       </div>
@@ -120,13 +126,14 @@ export function ReplyMarkdown({ text }: { text: string }) {
 }
 
 export function ReplySources({ sources }: { sources: ChatMessage['sources'] }) {
+  const t = useTranslation()
   const links = sources?.flatMap(source => {
     const href = resolveReplyHref(source.url)
     return href && !href.startsWith('#') ? [{ ...source, href }] : []
   })
   if (!links?.length) return null
   return (
-    <ul className="message-sources" aria-label="引用来源">
+    <ul className="message-sources" aria-label={t('引用来源')}>
       {links.map(source => (
         <li key={source.url}>
           <a href={source.href} target="_blank" rel="noreferrer">
@@ -140,9 +147,10 @@ export function ReplySources({ sources }: { sources: ChatMessage['sources'] }) {
 }
 
 function UserMessage() {
+  const t = useTranslation()
   return (
     <MessagePrimitive.Root asChild>
-      <article className="message message--user" aria-label="你">
+      <article className="message message--user" aria-label={t('你')}>
         <div className="message-text">
           <MessagePrimitive.Parts />
         </div>
@@ -152,31 +160,32 @@ function UserMessage() {
 }
 
 function AssistantMessage() {
+  const t = useTranslation()
   const details = useAuiState(state => state.message.metadata.custom) as MessageDetails
 
   return (
     <MessagePrimitive.Root asChild>
-      <article className="message message--assistant" aria-label="以撒助手">
+      <article className="message message--assistant" aria-label={t('以撒助手')}>
         <ChatExecution {...details} />
         <div className="message-text markdown">
           <MessagePrimitive.Parts components={{ Text: ReplyMarkdown }} />
         </div>
         <ReplySources sources={details.sources} />
-        {details.outcome === 'stopped' && <span className="response-state">已停止</span>}
+        {details.outcome === 'stopped' && <span className="response-state">{t('已停止')}</span>}
         {details.outcome === 'failed' && (
           <span className="response-state response-state--failed">
-            {details.execution?.error?.message ?? '回复中断，请重试。'}
+            {t(details.execution?.error?.message ?? '回复中断，请重试。')}
           </span>
         )}
         <ActionBarPrimitive.Root className="message-actions" hideWhenRunning>
           <ActionBarPrimitive.Copy
             className="copy-message message-button"
-            aria-label="复制回复"
-            title="复制回复"
+            aria-label={t('复制回复')}
+            title={t('复制回复')}
           >
             <Copy size={16} />
             <Check size={16} />
-            <span className="sr-only">已复制</span>
+            <span className="sr-only">{t('已复制')}</span>
           </ActionBarPrimitive.Copy>
           {details.usage && <ReplyStats usage={details.usage} />}
         </ActionBarPrimitive.Root>
@@ -211,6 +220,7 @@ export function ChatConversation({
   setWebSearch,
   voice,
 }: ChatConversationProps) {
+  const t = useTranslation()
   const { selected, thread, run, stopping, storageIssue } = chat
   const lastUsage = [...chat.messages].reverse().find(message => message.usage)?.usage
 
@@ -219,7 +229,7 @@ export function ChatConversation({
       <main className="conversation">
         <header className="conversation-header">
           <div className="conversation-bar">
-            <h2 className="conversation-title">{thread ? threadTitle(thread) : '新对话'}</h2>
+            <h2 className="conversation-title">{thread ? threadTitle(thread, t) : t('新对话')}</h2>
             {gameStatus}
           </div>
         </header>
@@ -234,11 +244,11 @@ export function ChatConversation({
                     className="secondary-button"
                     onClick={() => chat.selectThread(selected)}
                   >
-                    重新读取会话
+                    {t('重新读取会话')}
                   </button>
                 ) : (
                   <p className="muted" role="status">
-                    正在读取会话…
+                    {t('正在读取会话…')}
                   </p>
                 )}
               </section>
@@ -247,25 +257,25 @@ export function ChatConversation({
               <ThreadPrimitive.Empty>
                 <section className="welcome">
                   <AppMark welcome />
-                  <h2>这局有什么想问的？</h2>
+                  <h2>{t('这局有什么想问的？')}</h2>
                   <div className="prompts">
                     {prompts.map(({ text, Icon }) => (
-                      <ThreadPrimitive.Suggestion key={text} prompt={text} send={false}>
+                      <ThreadPrimitive.Suggestion key={text} prompt={t(text)} send={false}>
                         <Icon size={16} />
-                        {text}
+                        {t(text)}
                       </ThreadPrimitive.Suggestion>
                     ))}
                   </div>
                 </section>
               </ThreadPrimitive.Empty>
             )}
-            <section className="transcript" aria-label="对话消息" aria-busy={Boolean(run)}>
+            <section className="transcript" aria-label={t('对话消息')} aria-busy={Boolean(run)}>
               <ThreadPrimitive.Messages components={{ UserMessage, AssistantMessage }} />
             </section>
             <ThreadPrimitive.ScrollToBottom
               className="scroll-bottom icon-button"
-              aria-label="回到底部"
-              title="回到底部"
+              aria-label={t('回到底部')}
+              title={t('回到底部')}
             >
               <ArrowDown size={16} />
             </ThreadPrimitive.ScrollToBottom>
@@ -275,11 +285,11 @@ export function ChatConversation({
         <footer className="composer-area">
           <ComposerPrimitive.Root className="composer">
             <ComposerPrimitive.Input
-              aria-label="输入消息"
+              aria-label={t('输入消息')}
               minRows={2}
               maxRows={6}
               maxLength={CHAT_MESSAGE_LIMIT}
-              placeholder="问问道具、路线，或当前局势…"
+              placeholder={t('问问道具、路线，或当前局势…')}
             />
             <div className="composer-tools">
               <ContextUsage usage={lastUsage} />
@@ -287,13 +297,13 @@ export function ChatConversation({
                 <button
                   type="button"
                   className="toolbar-button composer-web-search"
-                  aria-label="当前对话联网搜索"
+                  aria-label={t('当前对话联网搜索')}
                   aria-pressed={webSearch}
-                  title={webSearch ? '联网搜索已开启' : '联网搜索已关闭'}
+                  title={webSearch ? t('联网搜索已开启') : t('联网搜索已关闭')}
                   onClick={() => setWebSearch(!webSearch)}
                 >
                   <Globe size={16} />
-                  联网
+                  {t('联网')}
                 </button>
               )}
               <ReasoningPicker reasoning={reasoning} modes={modes} setReasoning={setReasoning} />
@@ -302,16 +312,16 @@ export function ChatConversation({
                 <ComposerPrimitive.Cancel
                   className="action composer-action action--stop"
                   disabled={stopping}
-                  aria-label={stopping ? '正在停止' : '停止生成'}
-                  title="停止生成 · Esc"
+                  aria-label={stopping ? t('正在停止') : t('停止生成')}
+                  title={t('停止生成 · Esc')}
                 >
                   <Square size={14} />
                 </ComposerPrimitive.Cancel>
               ) : (
                 <ComposerPrimitive.Send
                   className="action composer-action"
-                  aria-label="发送"
-                  title="发送 · Enter"
+                  aria-label={t('发送')}
+                  title={t('发送 · Enter')}
                 >
                   <ArrowUp size={20} />
                 </ComposerPrimitive.Send>
@@ -320,10 +330,11 @@ export function ChatConversation({
           </ComposerPrimitive.Root>
           <div className="composer-hint">
             {storageIssue ? (
-              <span role="alert">{storageIssue}</span>
+              <span role="alert">{t(storageIssue)}</span>
             ) : (
               <p className="composer-intro">
-                <strong>撒一把 · Isaac Copilot</strong>：查道具、问机制，也能根据当前一局给出建议。
+                <strong>{t('撒一把 · Isaac Copilot')}</strong>
+                {t('：查道具、问机制，也能根据当前一局给出建议。')}
               </p>
             )}
           </div>

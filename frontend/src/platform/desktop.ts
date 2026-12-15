@@ -83,16 +83,16 @@ export const desktop: DesktopApi = {
   loadConnections: () => invoke('load_connections'),
   saveConnection: update => invoke('save_connection', { update }),
   testModelConnection: target => invoke('test_model', { target }),
-  selectGameDirectory: () => invoke('select_game_directory'),
+  selectGameDirectory: title => invoke('select_game_directory', { title }),
   getGameMod: () => invoke('get_game_mod'),
   installGameMod: directory => invoke('install_game_mod', { directory }),
   getKnowledgeStatus: () => request('knowledge'),
   getKnowledgeRelease: () => request('knowledgeRelease'),
   installKnowledge: revision => invoke('install_knowledge', { revision }),
-  sendChatMessage(threadId, id, message, onEvent, reasoning, webSearch) {
+  sendChatMessage(threadId, id, message, onEvent, reasoning, webSearch, language) {
     const events = new Channel<ChatEvent>(onEvent)
     return invoke('chat_run', {
-      request: { threadId, runId: id, message, reasoning, webSearch },
+      request: { threadId, runId: id, message, reasoning, webSearch, language },
       events,
     })
   },

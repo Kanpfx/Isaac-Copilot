@@ -4,7 +4,7 @@
 
 <h1 align="center">撒一把 · Isaac Copilot</h1>
 
-<p align="center">《以撒的结合：重生》中文桌面助手：查道具、问机制，也能结合当前游戏进度提供建议。</p>
+<p align="center">《以撒的结合：重生》中英文桌面助手：查道具、问机制，也能结合当前游戏进度提供建议。</p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/Agent-Pydantic%20AI%202.77.0-8B6CCF?style=flat-square" alt="Pydantic AI 2.77.0">
@@ -67,7 +67,7 @@
 
 ### 1. 下载安装包
 
-从 [GitHub Releases](https://github.com/Kanpfx/Isaac-Copilot/releases) 下载 v0.2.0 的 Windows x64 安装包 `Issac Agent_0.2.0_x64-setup.exe`。运行安装程序后，启动 **Issac Agent**。
+从 [GitHub Releases](https://github.com/Kanpfx/Isaac-Copilot/releases) 下载 v0.2.1 的 Windows x64 安装包 `Issac Agent_0.2.1_x64-setup.exe`。运行安装程序后，启动 **Issac Agent**。
 
 ### 2. 按需安装 Bridge Mod 和 Wiki 数据库
 
@@ -92,7 +92,7 @@ DeepSeek 默认预填 `deepseek-flash`。如需使用其他模型，可点击 **
 
 ### 4. 调整其他设置
 
-在 **设置 → 外观与资料** 中调整主题，在 **设置 → 对话偏好** 中调整回答详略、交互风格、可用的思考选项和语音快捷键。
+在 **设置 → 常规** 中调整主题和语言。界面和回答默认跟随系统语言，可手动选择简体中文或 English。在 **设置 → 对话偏好** 中调整回答详略、交互风格、可用的思考选项和语音快捷键。
 
 ## 许可与致谢
 

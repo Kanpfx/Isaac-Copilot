@@ -1,3 +1,4 @@
+import type { Translate, Language } from '../../i18n'
 import { useEffect, useRef, useState } from 'react'
 import {
   CHAT_MESSAGE_LIMIT,
@@ -52,11 +53,16 @@ function applyChatEvent(run: ActiveRun, event: ChatEvent): ActiveRun {
   }
 }
 
-export function threadTitle(thread: ThreadSummary) {
-  return thread.title || thread.preview?.replace(/\s+/g, ' ') || '新对话'
+export function threadTitle(thread: ThreadSummary, t: Translate) {
+  return thread.title || thread.preview?.replace(/\s+/g, ' ') || t('新对话')
 }
 
-export function useChat(backendReady: boolean, reasoning?: ReasoningMode, webSearch?: boolean) {
+export function useChat(
+  backendReady: boolean,
+  language: Language,
+  reasoning?: ReasoningMode,
+  webSearch?: boolean,
+) {
   const [threads, setThreads] = useState<ThreadSummary[]>([])
   const [selected, setSelected] = useState<string | null>(null)
   const [detail, setDetail] = useState<{ id: string; messages: ChatMessage[] } | null>(null)
@@ -163,6 +169,7 @@ export function useChat(backendReady: boolean, reasoning?: ReasoningMode, webSea
         },
         reasoning,
         webSearch,
+        language,
       )
       setThreads(previous => [saved.thread, ...previous.filter(entry => entry.id !== threadId)])
       setDetail({ id: threadId, messages: [...updated, saved.reply] })

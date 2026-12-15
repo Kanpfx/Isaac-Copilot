@@ -1,3 +1,4 @@
+import { useTranslation } from '../../i18n'
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { Ellipsis, Eye, EyeOff, Plus } from 'lucide-react'
 import { DropdownMenu, RadioGroup } from 'radix-ui'
@@ -42,6 +43,7 @@ export function ModelSettings({
   save: (update: ConnectionUpdate) => Promise<ConnectionSaveResult>
   scrollToTop: () => void
 }) {
+  const t = useTranslation()
   const label = useId()
   const [provider, setProvider] = useState<ModelProvider>(
     () => settings.activeModel?.provider ?? 'deepseek',
@@ -81,7 +83,7 @@ export function ModelSettings({
   const locked = busy || Boolean(working) || backend.state === 'starting'
   const canTest =
     !locked && backend.state === 'ready' && base.success && (keepsKey || Boolean(apiKey))
-  const status = working === 'test' ? { text: '正在测试模型连接…' } : feedback
+  const status = working === 'test' ? { text: t('正在测试模型连接…') } : feedback
   const active = settings.activeModel
   const otherModel =
     active && active.provider !== provider
@@ -113,7 +115,7 @@ export function ModelSettings({
     setFeedback(undefined)
     try {
       const result = await save(update)
-      setFeedback(result.ok ? { text: success } : { text: result.message, error: true })
+      setFeedback(result.ok ? { text: success } : { text: t(result.message), error: true })
       return result.ok ? result.settings : undefined
     } catch {
       setFeedback({ text: '无法保存模型配置，请重试。', error: true })
@@ -132,7 +134,7 @@ export function ModelSettings({
     setFeedback(undefined)
     try {
       const result = await window.desktop.testModelConnection(parsed.data)
-      setFeedback({ text: `${parsed.data.model} · ${result.message}`, error: !result.ok })
+      setFeedback({ text: `${parsed.data.model} · ${t(result.message)}`, error: !result.ok })
     } catch {
       reportIssue('ModelProbe')
       setFeedback({ text: '无法完成连接测试，请重试。', error: true })
@@ -152,7 +154,7 @@ export function ModelSettings({
     }
     const result = await apply(
       { section: 'provider', provider, config: parsed.data },
-      '模型配置已保存。',
+      t('模型配置已保存。'),
     )
     if (result) reset(provider, result.providers[provider])
   }
@@ -162,7 +164,7 @@ export function ModelSettings({
       <RadioGroup.Root
         className="settings-choices model-providers"
         value={provider}
-        aria-label="供应商"
+        aria-label={t('供应商')}
         orientation="horizontal"
         disabled={locked}
         onValueChange={value => {
@@ -173,14 +175,14 @@ export function ModelSettings({
       >
         {Object.entries(modelProviders).map(([value, item]) => (
           <RadioGroup.Item key={value} value={value}>
-            {item.name}
+            {t(item.name)}
           </RadioGroup.Item>
         ))}
       </RadioGroup.Root>
 
       {active && otherModel && (
         <small className="muted">
-          当前使用 {modelProviders[active.provider].name} · {otherModel.model}
+          {t('当前使用')} {t(modelProviders[active.provider].name)} · {otherModel.model}
         </small>
       )}
       <div className="model-fields">
@@ -201,11 +203,13 @@ export function ModelSettings({
             }}
           />
           {provider === 'custom' && base.success && new URL(base.data).pathname === '/' && (
-            <small className="muted">若接口路径为 /v1/chat/completions，请在域名后加上 /v1。</small>
+            <small className="muted">
+              {t('若接口路径为 /v1/chat/completions，请在域名后加上 /v1。')}
+            </small>
           )}
           {draft.baseUrl.trim() && !base.success && (
             <small role="status" className="muted">
-              {base.error.issues[0].message}
+              {t(base.error.issues[0].message)}
             </small>
           )}
         </label>
@@ -218,7 +222,11 @@ export function ModelSettings({
                 type={showKey ? 'text' : 'password'}
                 maxLength={4096}
                 placeholder={
-                  keepsKey ? '已配置，留空保留' : clearKey ? '保存后清除密钥' : '输入 API Key'
+                  keepsKey
+                    ? t('已配置，留空保留')
+                    : clearKey
+                      ? t('保存后清除密钥')
+                      : t('输入 API Key')
                 }
                 value={key}
                 disabled={locked}
@@ -234,7 +242,7 @@ export function ModelSettings({
                 type="button"
                 className="icon-button"
                 disabled={locked || !key}
-                aria-label={showKey ? '隐藏 API Key' : '显示 API Key'}
+                aria-label={showKey ? t('隐藏 API Key') : t('显示 API Key')}
                 onClick={() => setShowKey(current => !current)}
               >
                 {showKey ? <EyeOff size={16} /> : <Eye size={16} />}
@@ -252,22 +260,24 @@ export function ModelSettings({
                   setFeedback(undefined)
                 }}
               >
-                {clearKey ? '保留密钥' : '清除密钥'}
+                {clearKey ? t('保留密钥') : t('清除密钥')}
               </button>
             )}
           </div>
-          {needsNewKey && <small className="muted">地址已更改，请填写新地址对应的密钥。</small>}
+          {needsNewKey && (
+            <small className="muted">{t('地址已更改，请填写新地址对应的密钥。')}</small>
+          )}
         </div>
       </div>
 
       <section className="settings-group model-group" aria-labelledby={`${label}-models`}>
         <div className="model-list-heading">
-          <h4 id={`${label}-models`}>模型</h4>
+          <h4 id={`${label}-models`}>{t('模型')}</h4>
           <button
             type="button"
             className="icon-button"
-            aria-label="添加模型"
-            title="添加模型"
+            aria-label={t('添加模型')}
+            title={t('添加模型')}
             disabled={locked}
             onClick={() => {
               const model = newModel()
@@ -278,36 +288,38 @@ export function ModelSettings({
             <Plus size={16} />
           </button>
         </div>
-        {draft.models.length === 0 && <small className="muted">暂无模型，点击加号添加。</small>}
+        {draft.models.length === 0 && (
+          <small className="muted">{t('暂无模型，点击加号添加。')}</small>
+        )}
         <ul className="model-list">
           {draft.models.map(({ id, model }, index) => {
             const current = active?.provider === provider && active.modelId === id
-            const name = model.trim() || `模型 ${index + 1}`
+            const name = model.trim() || `${t('模型 ')}${index + 1}`
             return (
               <li className="model-row" key={id}>
                 <input
                   type="radio"
                   name={`${label}-active-model`}
                   checked={current}
-                  aria-label={`使用 ${name}`}
+                  aria-label={`${t('使用 ')}${name}`}
                   disabled={locked || dirty || !saved?.hasApiKey}
                   onChange={() =>
                     void apply(
                       { section: 'active-model', model: { provider, modelId: id } },
-                      '已切换模型。',
+                      t('已切换模型。'),
                     )
                   }
                 />
                 <input
                   ref={editing === id ? editingInput : undefined}
-                  aria-label={`模型名称 ${index + 1}`}
+                  aria-label={`${t('模型名称 ')}${index + 1}`}
                   value={model}
                   maxLength={200}
                   required
                   readOnly={editing !== id}
                   disabled={locked}
                   spellCheck={false}
-                  placeholder={provider === 'openrouter' ? '供应商/模型名称' : '模型 ID'}
+                  placeholder={provider === 'openrouter' ? t('供应商/模型名称') : t('模型 ID')}
                   onChange={event =>
                     setModels(
                       draft.models.map(item =>
@@ -320,17 +332,17 @@ export function ModelSettings({
                   type="button"
                   className="secondary-button"
                   disabled={!canTest || !model.trim()}
-                  aria-label={`测试 ${name}`}
+                  aria-label={`${t('测试 ')}${name}`}
                   onClick={() => void test(model)}
                 >
-                  测试
+                  {t('测试')}
                 </button>
                 <DropdownMenu.Root>
                   <DropdownMenu.Trigger
                     type="button"
                     className="icon-button"
                     disabled={locked}
-                    aria-label={`${name} 的更多操作`}
+                    aria-label={`${name}${t(' 的更多操作')}`}
                   >
                     <Ellipsis size={16} />
                   </DropdownMenu.Trigger>
@@ -347,7 +359,7 @@ export function ModelSettings({
                       }}
                     >
                       <DropdownMenu.Item className="popup-item" onSelect={() => setEditing(id)}>
-                        修改
+                        {t('修改')}
                       </DropdownMenu.Item>
                       <DropdownMenu.Item
                         className="popup-item popup-item--destructive"
@@ -360,7 +372,7 @@ export function ModelSettings({
                           }
                         }}
                       >
-                        删除
+                        {t('删除')}
                       </DropdownMenu.Item>
                     </DropdownMenu.Content>
                   </DropdownMenu.Portal>
@@ -376,7 +388,7 @@ export function ModelSettings({
         saving={working === 'save'}
         blocked={locked}
         saveDisabled={needsNewKey || !base.success}
-        saveLabel="保存配置"
+        saveLabel={t('保存配置')}
         feedback={status}
         onDiscard={() => {
           reset(provider, saved)
@@ -386,10 +398,10 @@ export function ModelSettings({
 
       <ConfirmDialog
         open={Boolean(pendingProvider)}
-        title="放弃未保存的配置？"
-        description="切换供应商会放弃当前表单的未保存修改。"
-        cancelLabel="继续编辑"
-        confirmLabel="放弃并切换"
+        title={t('放弃未保存的配置？')}
+        description={t('切换供应商会放弃当前表单的未保存修改。')}
+        cancelLabel={t('继续编辑')}
+        confirmLabel={t('放弃并切换')}
         destructive
         onClose={() => setPendingProvider(undefined)}
         onConfirm={() => {

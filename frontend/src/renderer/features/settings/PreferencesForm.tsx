@@ -1,3 +1,4 @@
+import { useTranslation } from '../../i18n'
 import { useId, useState, type FormEvent } from 'react'
 import { Check, ChevronDown, Monitor, Moon, Sun } from 'lucide-react'
 import { RadioGroup, Select, Switch } from 'radix-ui'
@@ -77,9 +78,10 @@ export function PreferencesForm({
   save,
 }: {
   settings: DesktopSettings
-  section: 'appearance' | 'chat'
+  section: 'general' | 'chat'
   save: (preferences: Preferences) => Promise<void>
 }) {
+  const t = useTranslation()
   const [edits, setEdits] = useState<Partial<Preferences>>({})
   const draft = { ...settings.preferences, ...edits }
   const [saving, setSaving] = useState(false)
@@ -110,11 +112,11 @@ export function PreferencesForm({
   }
   return (
     <form className="settings-form" onSubmit={submit}>
-      {section === 'appearance' ? (
+      {section === 'general' ? (
         <>
           <div className="settings-row">
             <span className="settings-label" id={`${labelId}-theme`}>
-              主题
+              {t('主题')}
             </span>
             <RadioGroup.Root
               className="settings-choices"
@@ -127,13 +129,24 @@ export function PreferencesForm({
               {themes.map(({ value, label, Icon }) => (
                 <RadioGroup.Item key={value} value={value}>
                   <Icon size={16} aria-hidden="true" />
-                  {label}
+                  {t(label)}
                 </RadioGroup.Item>
               ))}
             </RadioGroup.Root>
           </div>
+          <PreferenceSelect<Preferences['language']>
+            label={t('语言 / Language')}
+            value={draft.language}
+            disabled={saving}
+            options={[
+              { value: 'system', label: t('跟随系统') },
+              { value: 'zh-CN', label: '简体中文' },
+              { value: 'en', label: 'English' },
+            ]}
+            onChange={value => change('language', value)}
+          />
           <label className="settings-row">
-            <span className="settings-label">昵称</span>
+            <span className="settings-label">{t('昵称')}</span>
             <input
               value={draft.name}
               maxLength={40}
@@ -143,56 +156,56 @@ export function PreferencesForm({
             />
           </label>
           <div className="settings-row">
-            <span className="settings-label">头像预览</span>
+            <span className="settings-label">{t('头像预览')}</span>
             <PlayerAvatar initial={Array.from(draft.name.trim() || settings.preferences.name)[0]} />
           </div>
         </>
       ) : (
         <>
           <PreferenceSelect<Preferences['detail']>
-            label="回答详略"
+            label={t('回答详略')}
             value={draft.detail}
             disabled={saving}
             options={[
-              { value: 'concise', label: '简洁' },
-              { value: 'balanced', label: '适中' },
-              { value: 'detailed', label: '详尽' },
+              { value: 'concise', label: t('简洁') },
+              { value: 'balanced', label: t('适中') },
+              { value: 'detailed', label: t('详尽') },
             ]}
             onChange={value => change('detail', value)}
           />
           <PreferenceSelect<Preferences['style']>
-            label="交互风格"
+            label={t('交互风格')}
             value={draft.style}
             disabled={saving}
             options={[
-              { value: 'professional', label: '干练' },
-              { value: 'guiding', label: '热心指导' },
+              { value: 'professional', label: t('干练') },
+              { value: 'guiding', label: t('热心指导') },
             ]}
             onChange={value => change('style', value)}
           />
           <PreferenceSelect<Preferences['proficiency']>
-            label="游戏经验"
+            label={t('游戏经验')}
             value={draft.proficiency}
             disabled={saving}
             options={[
-              { value: 'beginner', label: '新手' },
-              { value: 'experienced', label: '老手' },
+              { value: 'beginner', label: t('新手') },
+              { value: 'experienced', label: t('老手') },
             ]}
             onChange={value => change('proficiency', value)}
           />
           {modes.length > 1 && (
             <PreferenceSelect
-              label="默认思考强度"
+              label={t('默认思考强度')}
               disabled={saving}
               value={modes.includes(draft.default_reasoning) ? draft.default_reasoning : 'fast'}
-              options={modes.map(mode => ({ value: mode, label: reasoningLabels[mode] }))}
+              options={modes.map(mode => ({ value: mode, label: t(reasoningLabels[mode]) }))}
               onChange={value => change('default_reasoning', value)}
             />
           )}
           {settings.model.web_search_available && (
             <div className="settings-row">
               <label className="settings-label" htmlFor={`${labelId}-search`}>
-                默认联网搜索
+                {t('默认联网搜索')}
               </label>
               <Switch.Root
                 className="settings-switch"
@@ -207,13 +220,13 @@ export function PreferencesForm({
           )}
           <section className="settings-group" aria-labelledby={`${labelId}-voice`}>
             <div className="settings-group-heading">
-              <h4 id={`${labelId}-voice`}>语音输入</h4>
+              <h4 id={`${labelId}-voice`}>{t('语音输入')}</h4>
               <small className="muted">
-                {settings.voice_available ? '已可用' : '需要配置 DeepSeek 官方 API'}
+                {settings.voice_available ? t('已可用') : t('需要配置 DeepSeek 官方 API')}
               </small>
             </div>
             <PreferenceSelect
-              label="按住说话快捷键"
+              label={t('按住说话快捷键')}
               value={draft.voice_key}
               disabled={saving}
               options={voiceKeys.map(key => ({ value: key, label: key }))}

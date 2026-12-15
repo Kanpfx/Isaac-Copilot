@@ -1,3 +1,4 @@
+import { useTranslation } from '../../i18n'
 import { Database, FolderOpen, Puzzle, type LucideIcon } from 'lucide-react'
 import { reportIssue } from '../../../platform/desktop'
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
@@ -74,6 +75,7 @@ function ModConfiguration({
   blocked: boolean
   backendReady: boolean
 }) {
+  const t = useTranslation()
   const gameState = useGameState()
   const [gameMod, setGameMod] = useState<GameMod>()
   const [confirmation, setConfirmation] = useState<GameMod>()
@@ -111,13 +113,13 @@ function ModConfiguration({
   const canInstall = status === 'missing' || status === 'update'
   const help =
     status === 'unconfigured'
-      ? '选择游戏目录后即可安装。'
+      ? t('选择游戏目录后即可安装。')
       : status === 'conflict'
-        ? '存在无法识别的同名 Mod，请检查游戏的 Mods 目录。'
+        ? t('存在无法识别的同名 Mod，请检查游戏的 Mods 目录。')
         : status === 'missing'
-          ? '安装后，在游戏的 Mods 菜单启用 Bridge。'
+          ? t('安装后，在游戏的 Mods 菜单启用 Bridge。')
           : available && !connected
-            ? '在游戏内启用 Bridge 并进入一局后，可测试连接。'
+            ? t('在游戏内启用 Bridge 并进入一局后，可测试连接。')
             : undefined
 
   async function install() {
@@ -146,20 +148,26 @@ function ModConfiguration({
       const result = await window.desktop.pingGameBridge()
       const version =
         result.game_variant === 'repentance_plus'
-          ? '忏悔+'
+          ? t('忏悔+')
           : result.game_variant === 'repentance'
-            ? '忏悔'
+            ? t('忏悔')
             : ''
       setFeedback(
         result.status === 'live'
           ? {
               directory,
-              text: version ? '连接正常，检测到' + version + '。' : '连接正常，Mod 已响应。',
+              text: version
+                ? t('连接正常，检测到') + version + t('。')
+                : t('连接正常，Mod 已响应。'),
             }
-          : { directory, text: '未收到 Mod 回复。请启用 Bridge 并进入一局后重试。', error: true },
+          : {
+              directory,
+              text: t('未收到 Mod 回复。请启用 Bridge 并进入一局后重试。'),
+              error: true,
+            },
       )
     } catch {
-      setFeedback({ directory, text: '无法完成连接测试。', error: true })
+      setFeedback({ directory, text: t('无法完成连接测试。'), error: true })
     } finally {
       setTesting(false)
     }
@@ -172,12 +180,12 @@ function ModConfiguration({
         title="Bridge Mod"
         status={
           connected && status === 'installed'
-            ? '已连接'
+            ? t('已连接')
             : status
-              ? modLabels[status]
+              ? t(modLabels[status])
               : feedbackForDirectory?.error
-                ? '状态不可用'
-                : '正在检查…'
+                ? t('状态不可用')
+                : t('正在检查…')
         }
         tone={
           status === 'conflict'
@@ -200,7 +208,7 @@ function ModConfiguration({
                   disabled={blocked || testing || !backendReady}
                   onClick={() => void testConnection()}
                 >
-                  {testing ? '正在测试…' : '测试连接'}
+                  {testing ? t('正在测试…') : t('测试连接')}
                 </button>
               )}
               {canInstall && (
@@ -213,7 +221,7 @@ function ModConfiguration({
                     setConfirmation(current)
                   }}
                 >
-                  {status === 'update' ? '更新 Bridge' : '安装 Bridge'}
+                  {status === 'update' ? t('更新 Bridge') : t('安装 Bridge')}
                 </button>
               )}
             </div>
@@ -223,15 +231,18 @@ function ModConfiguration({
       <ConfirmDialog
         open={Boolean(confirmation)}
         title={
-          confirmation?.status === 'update' ? '更新 Isaac Agent Bridge' : '安装 Isaac Agent Bridge'
+          confirmation?.status === 'update'
+            ? t('更新 Isaac Agent Bridge')
+            : t('安装 Isaac Agent Bridge')
         }
         description={
           <>
-            将应用附带的 Bridge 写入 <code>{confirmation?.directory}\mods\isaac-agent-bridge</code>
-            。
+            {t('将应用附带的 Bridge 写入')}{' '}
+            <code>{confirmation?.directory}\mods\isaac-agent-bridge</code>
+            {t('。')}
           </>
         }
-        confirmLabel={installing ? '正在安装…' : '同意并安装'}
+        confirmLabel={installing ? t('正在安装…') : t('同意并安装')}
         pending={installing}
         disabled={blocked || confirmation?.directory !== directory}
         error={installError}
@@ -243,6 +254,7 @@ function ModConfiguration({
 }
 
 function KnowledgeConfiguration({ ready, busy }: { ready: boolean; busy: boolean }) {
+  const t = useTranslation()
   const [knowledge, setKnowledge] = useState<KnowledgeStatus>()
   const [release, setRelease] = useState<Extract<KnowledgeRelease, { ok: true }>>()
   const [loadingRelease, setLoadingRelease] = useState(false)
@@ -273,7 +285,7 @@ function KnowledgeConfiguration({ ready, busy }: { ready: boolean; busy: boolean
     try {
       const result = await window.desktop.getKnowledgeRelease()
       if (result.ok) setRelease(result)
-      else setFeedback({ text: result.message, error: true })
+      else setFeedback({ text: t(result.message), error: true })
     } catch {
       reportIssue('KnowledgeRelease')
       setFeedback({ text: '无法读取数据库发布信息，请重试。', error: true })
@@ -289,13 +301,13 @@ function KnowledgeConfiguration({ ready, busy }: { ready: boolean; busy: boolean
     try {
       const result = await window.desktop.installKnowledge(release.revision)
       if (!result.ok) {
-        setInstallError(result.message)
+        setInstallError(t(result.message))
         return
       }
       setRelease(undefined)
       if (result.activation === 'ready') {
         setKnowledge({ status: 'ready', downloadAvailable: true })
-        setFeedback({ text: '数据库 ' + result.version + ' 已启用。' })
+        setFeedback({ text: t('数据库 ') + result.version + t(' 已启用。') })
       } else if (result.activation === 'override') {
         setFeedback({ text: '数据库已保存到本机数据目录。当前使用环境变量指定的数据库。' })
       } else {
@@ -310,11 +322,11 @@ function KnowledgeConfiguration({ ready, busy }: { ready: boolean; busy: boolean
   }
 
   return (
-    <section className="game-data-card" aria-label="英文 Wiki 数据库">
+    <section className="game-data-card" aria-label={t('英文 Wiki 数据库')}>
       <GameDataHeading
         icon={Database}
-        title="英文 Wiki 数据库"
-        status={ready && knowledge ? knowledgeLabels[knowledge.status] : '状态暂不可用'}
+        title={t('英文 Wiki 数据库')}
+        status={ready && knowledge ? t(knowledgeLabels[knowledge.status]) : t('状态暂不可用')}
         tone={ready && knowledge?.status === 'ready' ? 'success' : undefined}
       />
       <Feedback value={feedback} />
@@ -333,30 +345,32 @@ function KnowledgeConfiguration({ ready, busy }: { ready: boolean; busy: boolean
             onClick={() => void showRelease()}
           >
             {loadingRelease
-              ? '正在读取发布信息…'
+              ? t('正在读取发布信息…')
               : knowledge?.status === 'ready' && knowledge.downloadAvailable
-                ? '更新数据库'
-                : '下载数据库'}
+                ? t('更新数据库')
+                : t('下载数据库')}
           </button>
         </div>
       </div>
       <ConfirmDialog
         open={Boolean(release)}
-        title="下载英文 Wiki 数据库"
+        title={t('下载英文 Wiki 数据库')}
         description={
           release && (
             <>
-              对应应用版本 {release.version}，下载大小约 {(release.size / (1024 * 1024)).toFixed(1)}{' '}
-              MiB。数据库和许可说明将一同保存到本机。正文和数据表源自 The Binding of Isaac: Rebirth
-              Wiki 英文站。该站有权授权的内容及本项目对这些内容的改编适用 CC BY-SA 4.0。
+              {t('对应应用版本')} {release.version}
+              {t('，下载大小约')} {(release.size / (1024 * 1024)).toFixed(1)}{' '}
+              {t(
+                'MiB。数据库和许可说明将一同保存到本机。正文和数据表源自 The Binding of Isaac: Rebirth Wiki 英文站。该站有权授权的内容及本项目对这些内容的改编适用 CC BY-SA 4.0。',
+              )}
               <a href={release.licenseUrl} target="_blank" rel="noreferrer">
-                数据导出、处理与许可
+                {t('数据导出、处理与许可')}
               </a>
-              。
+              {t('。')}
             </>
           )
         }
-        confirmLabel={installing ? '正在下载并校验…' : '确认并下载'}
+        confirmLabel={installing ? t('正在下载并校验…') : t('确认并下载')}
         pending={installing}
         disabled={!ready || busy}
         error={installError}
@@ -375,6 +389,7 @@ function cleanDirectory(value: string) {
 }
 
 export function GameForm({ game, backend, busy, save }: GameFormProps) {
+  const t = useTranslation()
   const [draftDirectory, setDraftDirectory] = useState<string>()
   const [saving, setSaving] = useState(false)
   const [picking, setPicking] = useState(false)
@@ -403,7 +418,7 @@ export function GameForm({ game, backend, busy, save }: GameFormProps) {
         const resolved = result.settings.game.directory || result.settings.game.defaultDirectory
         setFeedback({ text: resolved ? '游戏目录已验证并保存。' : '未找到游戏，请手动选择目录。' })
       } else {
-        setFeedback({ text: result.message, error: true })
+        setFeedback({ text: t(result.message), error: true })
       }
     } catch {
       setFeedback({ text: '无法验证或保存游戏目录。', error: true })
@@ -415,7 +430,7 @@ export function GameForm({ game, backend, busy, save }: GameFormProps) {
   async function browse() {
     setPicking(true)
     try {
-      const path = await window.desktop.selectGameDirectory()
+      const path = await window.desktop.selectGameDirectory(t('选择游戏安装目录'))
       if (path) {
         setDraftDirectory(path)
         await saveDirectory(path)
@@ -434,20 +449,20 @@ export function GameForm({ game, backend, busy, save }: GameFormProps) {
 
   return (
     <div className="game-data-settings">
-      <form className="game-data-card" onSubmit={submit} aria-label="游戏目录">
+      <form className="game-data-card" onSubmit={submit} aria-label={t('游戏目录')}>
         <GameDataHeading
           icon={FolderOpen}
-          title={<label htmlFor="game-directory">游戏目录</label>}
+          title={<label htmlFor="game-directory">{t('游戏目录')}</label>}
           status={
             saving
-              ? '正在验证…'
+              ? t('正在验证…')
               : dirty
-                ? '待保存'
+                ? t('待保存')
                 : game.directory
-                  ? '手动设置'
+                  ? t('手动设置')
                   : savedDirectory
-                    ? 'Steam 自动'
-                    : '未选择'
+                    ? t('Steam 自动')
+                    : t('未选择')
           }
         />
         <div className="game-data-directory">
@@ -462,7 +477,7 @@ export function GameForm({ game, backend, busy, save }: GameFormProps) {
             autoComplete="off"
             spellCheck={false}
             aria-describedby="game-directory-help"
-            placeholder="输入或粘贴游戏安装目录"
+            placeholder={t('输入或粘贴游戏安装目录')}
             onChange={event => {
               setDraftDirectory(event.currentTarget.value)
               setFeedback(undefined)
@@ -474,13 +489,13 @@ export function GameForm({ game, backend, busy, save }: GameFormProps) {
             disabled={saveBlocked}
             onClick={() => void browse()}
           >
-            {picking ? '正在选择…' : '选择目录'}
+            {picking ? t('正在选择…') : t('选择目录')}
           </button>
         </div>
         <Feedback value={feedback} />
         <div className="game-data-card-footer">
           <small id="game-directory-help" className="muted">
-            选择包含 isaac-ng.exe 的目录。
+            {t('选择包含 isaac-ng.exe 的目录。')}
           </small>
           {dirty ? (
             <div className="game-data-actions">
@@ -494,10 +509,10 @@ export function GameForm({ game, backend, busy, save }: GameFormProps) {
                   directoryInput.current?.focus()
                 }}
               >
-                放弃更改
+                {t('放弃更改')}
               </button>
               <button type="submit" className="action" disabled={saveBlocked}>
-                保存目录
+                {t('保存目录')}
               </button>
             </div>
           ) : (
@@ -512,7 +527,7 @@ export function GameForm({ game, backend, busy, save }: GameFormProps) {
                     void saveDirectory('')
                   }}
                 >
-                  Steam 自动查找
+                  {t('Steam 自动查找')}
                 </button>
               </div>
             )

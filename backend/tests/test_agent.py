@@ -12,6 +12,7 @@ from issac_backend.main import create_app
 def test_agent_stream_and_persisted_history(tmp_path: Path) -> None:
     question = "What is the status?"
     body = {"thread_id": "thread-a", "run_id": "run-a", "message": question}
+    body["language"] = "en"
     run_path = "/api/agent/runs"
     thread_path = "/api/threads/thread-a"
 
@@ -27,6 +28,7 @@ def test_agent_stream_and_persisted_history(tmp_path: Path) -> None:
         assert any(event["type"] == "tool" for event in events)
         text = "".join(event["delta"] for event in events if event["type"] == "text")
         assert question in text
+        assert "local demo model" in text
 
         retry = client.post(run_path, json=body)
         assert retry.status_code == 409
@@ -49,6 +51,30 @@ def test_agent_stream_and_persisted_history(tmp_path: Path) -> None:
 
         assert reopened.delete(thread_path).status_code == 204
         assert reopened.get(thread_path).status_code == 404
+
+
+def test_language_switch_in_existing_chat(tmp_path: Path) -> None:
+    prompts = []
+
+    async def model(_messages, info):
+        prompts.append(info.instructions)
+        yield "OK"
+
+    app = create_app(data_dir=tmp_path, model=FunctionModel(stream_function=model))
+    with TestClient(app) as client:
+        body = {"thread_id": "chat", "message": "D6", "language": "en"}
+        client.post("/api/agent/runs", json={**body, "run_id": "first"})
+        assert "Use English" in prompts[0]
+        assert "Player preferences" in prompts[0]
+        assert "Default Wiki version" in prompts[0]
+        assert "简体中文" not in prompts[0]
+        preferences = client.get("/api/settings").json()["preferences"]
+        assert preferences["language"] == "system"
+        preferences["language"] = "zh-CN"
+        assert client.put("/api/settings", json=preferences).status_code == 200
+        client.post("/api/agent/runs", json={**body, "run_id": "second"})
+        assert "默认用简体中文" in prompts[1]
+        assert "Use English" not in prompts[1]
 
 
 def test_provider_error_does_not_disclose_response_body(tmp_path, caplog):

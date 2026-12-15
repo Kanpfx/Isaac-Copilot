@@ -1,3 +1,4 @@
+import { useTranslation } from '../../i18n'
 import { createContext, useContext, useId, useLayoutEffect } from 'react'
 
 export interface SettingsFeedback {
@@ -6,6 +7,7 @@ export interface SettingsFeedback {
 }
 
 export function Feedback({ value }: { value?: SettingsFeedback }) {
+  const t = useTranslation()
   if (!value) return null
   return (
     <p
@@ -13,7 +15,7 @@ export function Feedback({ value }: { value?: SettingsFeedback }) {
       className="settings-feedback"
       data-error={value.error}
     >
-      {value.text}
+      {t(value.text)}
     </p>
   )
 }
@@ -52,6 +54,7 @@ export function SettingsActions({
   feedback?: SettingsFeedback
   onDiscard: () => void
 }) {
+  const t = useTranslation()
   useSettingsFormStatus(dirty, saving)
   const disabled = !dirty || saving || blocked
   return (
@@ -59,10 +62,10 @@ export function SettingsActions({
       <Feedback value={feedback} />
       <div className="dialog-actions">
         <button type="button" className="secondary-button" disabled={disabled} onClick={onDiscard}>
-          放弃更改
+          {t('放弃更改')}
         </button>
         <button type="submit" className="action" disabled={disabled || saveDisabled}>
-          {saving ? '正在保存…' : saveLabel}
+          {saving ? t('正在保存…') : t(saveLabel)}
         </button>
       </div>
     </footer>

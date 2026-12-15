@@ -41,10 +41,12 @@ def test_saved_preferences_take_precedence_after_restart(tmp_path) -> None:
         assert settings["model"]["name"] == "本地演示"
         assert settings["voice_available"] is False
         assert settings["preferences"]["default_web_search"] is False
+        assert settings["preferences"]["language"] == "system"
         saved = {
             **settings["preferences"],
             "name": "Isaac",
             "theme": "light",
+            "language": "en",
             "voice_key": "F8",
         }
         assert client.put("/api/settings", json=saved).status_code == 200

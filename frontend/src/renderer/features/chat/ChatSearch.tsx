@@ -1,3 +1,4 @@
+import { useTranslation } from '../../i18n'
 import { useEffect, useState, type RefObject } from 'react'
 import type { ThreadSummary } from '../../../shared/chat'
 import { threadTitle } from './useChat'
@@ -13,6 +14,7 @@ export function ChatSearch({
   busy: boolean
   inputRef: RefObject<HTMLInputElement | null>
 }) {
+  const t = useTranslation()
   const [query, setQuery] = useState('')
   const [response, setResponse] = useState<{ keyword: string; matches?: ThreadSummary[] }>()
   const keyword = query.trim()
@@ -40,16 +42,16 @@ export function ChatSearch({
     ? (currentResponse?.matches ?? [])
     : threads.filter(thread => !thread.archived)
   let status = ''
-  if (keyword && !currentResponse) status = '正在搜索…'
-  else if (keyword && !currentResponse?.matches) status = '无法搜索对话，请重试。'
-  else if (results.length === 0) status = keyword ? '没有匹配的对话。' : '暂无对话。'
+  if (keyword && !currentResponse) status = t('正在搜索…')
+  else if (keyword && !currentResponse?.matches) status = t('无法搜索对话，请重试。')
+  else if (results.length === 0) status = keyword ? t('没有匹配的对话。') : t('暂无对话。')
   return (
     <div className="chat-search">
       <input
         ref={inputRef}
         type="search"
-        aria-label="搜索对话"
-        placeholder="搜索标题或消息…"
+        aria-label={t('搜索对话')}
+        placeholder={t('搜索标题或消息…')}
         value={query}
         maxLength={256}
         onChange={event => {
@@ -67,7 +69,7 @@ export function ChatSearch({
         {results.map(thread => (
           <li key={thread.id}>
             <button type="button" onClick={() => onSelect(thread.id)} disabled={busy}>
-              {threadTitle(thread)}
+              {threadTitle(thread, t)}
             </button>
           </li>
         ))}

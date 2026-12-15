@@ -1,6 +1,6 @@
 local mod = RegisterMod("Isaac Agent Bridge", 1)
 local json = require("json")
-local version = "0.2.0"
+local version = "0.2.1"
 local snapshotSchema = 3
 local pollInterval = 100
 local maxRequestBytes = 2048

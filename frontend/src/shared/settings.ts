@@ -3,6 +3,7 @@ import type { ReasoningMode } from './chat'
 
 export interface Preferences {
   name: string
+  language: 'system' | 'zh-CN' | 'en'
   theme: 'system' | 'light' | 'dark'
   proficiency: 'beginner' | 'experienced'
   style: 'professional' | 'guiding'

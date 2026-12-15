@@ -48,6 +48,7 @@ pub(super) struct ChatRequest {
     message: String,
     reasoning: Option<String>,
     web_search: Option<bool>,
+    language: Option<String>,
 }
 
 #[tauri::command]
@@ -166,9 +167,12 @@ pub(super) fn load_artwork(desktop: State<'_, Desktop>) -> Value {
 }
 
 #[tauri::command]
-pub(super) async fn select_game_directory(app: AppHandle) -> Result<Option<String>, String> {
+pub(super) async fn select_game_directory(
+    app: AppHandle,
+    title: String,
+) -> Result<Option<String>, String> {
     let (send, receive) = tokio::sync::oneshot::channel();
-    let mut dialog = app.dialog().file().set_title("选择游戏安装目录");
+    let mut dialog = app.dialog().file().set_title(title);
     if let Some(window) = app.get_webview_window("main") {
         dialog = dialog.set_parent(&window);
     }
@@ -396,7 +400,8 @@ async fn stream_chat(
 ) -> Result<(), String> {
     let payload = json!({
         "thread_id": chat.thread_id, "run_id": chat.run_id, "message": chat.message,
-        "reasoning": chat.reasoning, "web_search": chat.web_search
+        "reasoning": chat.reasoning, "web_search": chat.web_search,
+        "language": chat.language
     });
     let request = endpoint
         .request(Method::POST, &["api", "agent", "runs"])

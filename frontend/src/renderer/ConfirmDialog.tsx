@@ -1,3 +1,4 @@
+import { useTranslation } from './i18n'
 import type { ComponentProps, ReactNode } from 'react'
 import { AlertDialog } from 'radix-ui'
 
@@ -28,6 +29,7 @@ export function ConfirmDialog({
   onClose: () => void
   onCloseAutoFocus?: ComponentProps<typeof AlertDialog.Content>['onCloseAutoFocus']
 }) {
+  const t = useTranslation()
   return (
     <AlertDialog.Root
       open={open}
@@ -45,12 +47,12 @@ export function ConfirmDialog({
           <AlertDialog.Description className="muted">{description}</AlertDialog.Description>
           {error && (
             <p className="form-error" role="alert">
-              {error}
+              {t(error)}
             </p>
           )}
           <div className="dialog-actions">
             <AlertDialog.Cancel className="secondary-button" disabled={pending}>
-              {cancelLabel}
+              {t(cancelLabel)}
             </AlertDialog.Cancel>
             <button
               type="button"

@@ -1,3 +1,4 @@
+import { useTranslation, useLanguage } from '../../i18n'
 import { BookOpen, CodeXml, ExternalLink, Image } from 'lucide-react'
 import { useState } from 'react'
 import { version } from '../../../../package.json'
@@ -91,20 +92,25 @@ const sourceGroups = [
 ]
 
 export function SettingsAbout() {
+  const t = useTranslation()
+  const language = useLanguage()
   const [logError, setLogError] = useState(false)
   return (
     <div className="settings-about">
       <header className="about-product">
         <AppMark />
         <div>
-          <h4>撒一把 · Isaac Copilot</h4>
-          <p className="muted">版本 v{version}</p>
+          <h4>{t('撒一把 · Isaac Copilot')}</h4>
+          <p className="muted">
+            {t('版本 v')}
+            {version}
+          </p>
         </div>
       </header>
 
       <section className="about-diagnostics">
-        <h4>诊断</h4>
-        <p className="muted">运行日志仅保存在本机，分享前请检查服务域名和模型名称。</p>
+        <h4>{t('诊断')}</h4>
+        <p className="muted">{t('运行日志仅保存在本机，分享前请检查服务域名和模型名称。')}</p>
         <button
           type="button"
           className="secondary-button"
@@ -113,33 +119,33 @@ export function SettingsAbout() {
             void window.desktop.openLogs().catch(() => setLogError(true))
           }}
         >
-          打开日志文件夹
+          {t('打开日志文件夹')}
         </button>
-        {logError && <p role="alert">无法打开日志文件夹。</p>}
+        {logError && <p role="alert">{t('无法打开日志文件夹。')}</p>}
       </section>
 
       <section className="about-credits" aria-labelledby="about-credits-title">
-        <h4 id="about-credits-title">许可与致谢</h4>
-        <AboutCredits language="zh" />
-        <details className="about-translation" lang="en">
-          <summary>English version</summary>
-          <AboutCredits language="en" />
+        <h4 id="about-credits-title">{t('许可与致谢')}</h4>
+        <AboutCredits language={language === 'en' ? 'en' : 'zh'} />
+        <details className="about-translation" lang={language === 'en' ? 'zh-CN' : 'en'}>
+          <summary>{language === 'en' ? '简体中文' : 'English version'}</summary>
+          <AboutCredits language={language === 'en' ? 'zh' : 'en'} />
         </details>
       </section>
 
       <section className="about-sources">
-        <h4>主要开源组件与许可</h4>
+        <h4>{t('主要开源组件与许可')}</h4>
         <div className="about-source-groups">
           {sourceGroups.map(({ title, sources }) => (
             <div key={title}>
-              <h5>{title}</h5>
+              <h5>{t(title)}</h5>
               <ul>
                 {sources.map(({ name, url, license }) => (
                   <li key={name}>
                     <a href={url} target="_blank" rel="noreferrer">
                       {name}
                     </a>
-                    <span className="about-source-license">{license}</span>
+                    <span className="about-source-license">{t(license)}</span>
                   </li>
                 ))}
               </ul>

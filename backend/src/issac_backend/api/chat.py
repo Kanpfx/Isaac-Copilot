@@ -214,6 +214,8 @@ def chat_router(
 
     async def admit(payload: ChatInput) -> AsyncGenerator[ChatRun]:
         preferences = await run_in_threadpool(store.preferences)
+        if preferences.language == "system" and payload.language:
+            preferences = preferences.model_copy(update={"language": payload.language})
         reasoning = payload.reasoning or preferences.default_reasoning
         if reasoning not in model.reasoning_modes:
             if payload.reasoning is not None:

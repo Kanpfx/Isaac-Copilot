@@ -1,4 +1,5 @@
 import { useExternalStoreRuntime, type ThreadMessageLike } from '@assistant-ui/react'
+import type { Translate } from '../../i18n'
 import { useMemo } from 'react'
 import type { ChatMessage, ReplyExecution } from '../../../shared/chat'
 import type { ChatSession } from './useChat'
@@ -42,19 +43,20 @@ function toThreadMessage(message: RuntimeMessage): ThreadMessageLike {
   }
 }
 
-export function useChatRuntime(chat: ChatSession) {
+export function useChatRuntime(chat: ChatSession, t: Translate) {
   const { messages: savedMessages, run, selected } = chat
   const messages = useMemo<RuntimeMessage[]>(() => {
     if (!run || run.threadId !== selected) return savedMessages
     const { id, text, phase, steps } = run
     const latest = steps.at(-1)
     const tool = latest?.type === 'tool' ? toolLabels[latest.name] : undefined
-    const activity = phase === 'tool' ? `正在${tool ?? '调用工具'}…` : phaseLabels[phase]
+    const activity =
+      phase === 'tool' ? `${t('正在')}${t(tool ?? '调用工具')}…` : t(phaseLabels[phase])
     return [
       ...savedMessages,
       { id: id + '-reply', role: 'assistant', text, activity, execution: { steps } },
     ]
-  }, [savedMessages, run, selected])
+  }, [savedMessages, run, selected, t])
 
   return useExternalStoreRuntime({
     messages,

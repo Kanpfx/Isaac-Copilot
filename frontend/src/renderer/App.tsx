@@ -1,3 +1,4 @@
+import { LanguageContext, translator, resolveLanguage } from './i18n'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { AssistantRuntimeProvider } from '@assistant-ui/react'
 import { PanelLeft, Search, Settings2, X } from 'lucide-react'
@@ -43,6 +44,12 @@ export function App() {
   const [settingsRequest, setSettingsRequest] = useState(0)
   const [reasoningOverride, setReasoningOverride] = useState<ReasoningMode>()
   const [webSearchOverride, setWebSearchOverride] = useState<boolean>()
+  const language = resolveLanguage(settings?.preferences.language ?? 'system')
+  const t = translator(language)
+  useEffect(() => {
+    document.documentElement.lang = language
+    document.title = t('撒一把 · Isaac Copilot')
+  }, [language, t])
   const modes = settings?.model.reasoning_modes ?? fastOnly
   const preferred = reasoningOverride ?? settings?.preferences.default_reasoning ?? 'fast'
   const reasoning = modes.includes(preferred) ? preferred : 'fast'
@@ -51,10 +58,11 @@ export function App() {
   const backendReady = backend.state === 'ready'
   const chat = useChat(
     backendReady,
+    language,
     settings ? reasoning : undefined,
     searchAvailable ? webSearch : undefined,
   )
-  const runtime = useChatRuntime(chat)
+  const runtime = useChatRuntime(chat, t)
 
   useEffect(() => window.desktop.onBackendStatus(setBackend), [])
   useEffect(() => {
@@ -164,7 +172,7 @@ export function App() {
   }
 
   const name = settings?.preferences.name
-  const toggleLabel = sidebarOpen ? '收起侧栏' : '展开侧栏'
+  const toggleLabel = sidebarOpen ? t('收起侧栏') : t('展开侧栏')
   const settingsProps = {
     settings,
     backend,
@@ -182,13 +190,13 @@ export function App() {
     <Tooltip.Provider delayDuration={350}>
       <div className="desktop-shell">
         <header className="window-titlebar main-titlebar" data-tauri-drag-region>
-          <h1 data-tauri-drag-region>撒一把 · Isaac Copilot</h1>
+          <h1 data-tauri-drag-region>{t('撒一把 · Isaac Copilot')}</h1>
           <WindowControls />
         </header>
         <div className="workspace" data-sidebar-open={sidebarOpen}>
-          <aside className="sidebar" aria-label="对话侧栏">
+          <aside className="sidebar" aria-label={t('对话侧栏')}>
             <div className="sidebar-top">
-              <Hint text={backendLabels[backend.state]} side="bottom" align="start">
+              <Hint text={t(backendLabels[backend.state])} side="bottom" align="start">
                 <span
                   className="sidebar-brand"
                   data-state={backend.state}
@@ -196,15 +204,15 @@ export function App() {
                   role="status"
                 >
                   <AppMark />
-                  <span className="sr-only">{backendLabels[backend.state]}</span>
+                  <span className="sr-only">{t(backendLabels[backend.state])}</span>
                 </span>
               </Hint>
-              <Hint text="搜索对话 · Ctrl+K">
+              <Hint text={t('搜索对话 · Ctrl+K')}>
                 <button
                   type="button"
                   className="icon-button"
                   ref={searchButton}
-                  aria-label="搜索对话"
+                  aria-label={t('搜索对话')}
                   aria-keyshortcuts="Control+K"
                   onClick={openSearch}
                   disabled={chat.history !== 'ready'}
@@ -237,17 +245,17 @@ export function App() {
                 <PlayerAvatar initial={Array.from(name ?? '')[0] ?? ''} />
                 <span className="sidebar-label">{name}</span>
               </div>
-              <Hint text="设置 · Ctrl+,">
+              <Hint text={t('设置 · Ctrl+,')}>
                 <button
                   type="button"
                   ref={settingsButton}
                   className="icon-button settings-button"
-                  aria-label="设置"
+                  aria-label={t('设置')}
                   aria-keyshortcuts="Control+,"
                   onClick={() => setPanel('settings')}
                 >
                   <Settings2 size={16} />
-                  <span className="sidebar-label">设置</span>
+                  <span className="sidebar-label">{t('设置')}</span>
                 </button>
               </Hint>
             </div>
@@ -298,13 +306,13 @@ export function App() {
         {deleteTarget && (
           <ConfirmDialog
             open
-            title="删除对话？"
-            description={`将永久删除「${threadTitle(deleteTarget)}」及其消息。`}
-            confirmLabel={chat.updatingThread ? '正在删除…' : '删除'}
+            title={t('删除对话？')}
+            description={`${t('将永久删除「')}${threadTitle(deleteTarget, t)}${t('」及其消息。')}`}
+            confirmLabel={chat.updatingThread ? t('正在删除…') : t('删除')}
             pending={chat.updatingThread}
             disabled={!chat.canManage}
             destructive
-            error={chat.storageIssue}
+            error={t(chat.storageIssue)}
             onClose={() => setDeleteTarget(null)}
             onConfirm={async () => {
               if (await chat.deleteThread(deleteTarget.id)) {
@@ -344,8 +352,8 @@ export function App() {
               }}
             >
               <div className="dialog-header">
-                <Dialog.Title>搜索对话</Dialog.Title>
-                <Dialog.Close className="icon-button" aria-label="关闭">
+                <Dialog.Title>{t('搜索对话')}</Dialog.Title>
+                <Dialog.Close className="icon-button" aria-label={t('关闭')}>
                   <X size={16} />
                 </Dialog.Close>
               </div>
@@ -365,8 +373,10 @@ export function App() {
     </Tooltip.Provider>
   )
   return (
-    <ArtworkContext.Provider value={artwork}>
-      <GameStateProvider ready={backendReady}>{shell}</GameStateProvider>
-    </ArtworkContext.Provider>
+    <LanguageContext.Provider value={language}>
+      <ArtworkContext.Provider value={artwork}>
+        <GameStateProvider ready={backendReady}>{shell}</GameStateProvider>
+      </ArtworkContext.Provider>
+    </LanguageContext.Provider>
   )
 }

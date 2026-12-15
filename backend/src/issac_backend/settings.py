@@ -26,6 +26,7 @@ class Preferences(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     name: ShortName = "以小撒"
+    language: Literal["system", "zh-CN", "en"] = "system"
     theme: Literal["system", "light", "dark"] = "system"
     proficiency: Proficiency = "beginner"
     style: InteractionStyle = "professional"
@@ -67,5 +68,6 @@ class ModelProbe(BaseModel):
 
 
 class TurnOptions(BaseModel):
+    language: Literal["zh-CN", "en"] | None = None
     reasoning: ReasoningMode | None = None
     web_search: bool | None = None

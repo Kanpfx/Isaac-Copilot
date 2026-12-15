@@ -1,3 +1,4 @@
+import { useTranslation, useLanguage } from '../../i18n'
 import { useState } from 'react'
 import { Ellipsis, Plus, Pin, Trash2 } from 'lucide-react'
 import { Dialog, DropdownMenu } from 'radix-ui'
@@ -16,6 +17,8 @@ export function ChatHistory({
   onDeleteThread: (thread: ThreadSummary) => void
   expanded: boolean
 }) {
+  const t = useTranslation()
+  const language = useLanguage()
   const { threads, selected, history, run, updatingThread } = chat
   const [editing, setEditing] = useState<ThreadSummary | null>(null)
   const [title, setTitle] = useState('')
@@ -43,51 +46,51 @@ export function ChatHistory({
   }
   return (
     <>
-      <Hint text="新对话 · Ctrl+N">
+      <Hint text={t('新对话 · Ctrl+N')}>
         <button
           type="button"
           className="new-thread"
-          aria-label="新对话"
+          aria-label={t('新对话')}
           aria-keyshortcuts="Control+N"
           disabled={Boolean(run) || history === 'loading'}
           onClick={() => onSelect(null)}
         >
           <Plus size={16} />
-          <span className="sidebar-label">新对话</span>
+          <span className="sidebar-label">{t('新对话')}</span>
         </button>
       </Hint>
-      <nav className="threads" id="chat-history" aria-label="历史会话" hidden={!expanded}>
+      <nav className="threads" id="chat-history" aria-label={t('历史会话')} hidden={!expanded}>
         {active.length === 0 && (
           <p className="empty-history">
             {history === 'ready'
-              ? '暂无会话'
+              ? t('暂无会话')
               : history === 'loading'
-                ? '正在加载…'
-                : '无法读取会话'}
+                ? t('正在加载…')
+                : t('无法读取会话')}
           </p>
         )}
         {(['置顶', '今天', '最近', '更早'] as const).map(
           label =>
             groups[label].length > 0 && (
               <section className="thread-group" key={label}>
-                <h2>{label}</h2>
+                <h2>{label === '置顶' && language === 'en' ? 'Pinned' : t(label)}</h2>
                 {groups[label].map(entry => (
                   <div className="thread-row" key={entry.id} data-active={selected === entry.id}>
                     <button
                       type="button"
                       className="thread"
                       aria-current={selected === entry.id}
-                      title={threadTitle(entry)}
+                      title={threadTitle(entry, t)}
                       disabled={Boolean(run)}
                       onClick={() => onSelect(entry.id)}
                     >
                       {entry.pinned && <Pin size={12} aria-hidden="true" />}
-                      <span>{threadTitle(entry)}</span>
+                      <span>{threadTitle(entry, t)}</span>
                     </button>
                     <DropdownMenu.Root>
                       <DropdownMenu.Trigger
                         className="thread-more"
-                        aria-label={threadTitle(entry) + '的更多操作'}
+                        aria-label={threadTitle(entry, t) + t('的更多操作')}
                         disabled={Boolean(run) || updatingThread}
                       >
                         <Ellipsis size={16} />
@@ -97,11 +100,11 @@ export function ChatHistory({
                           <DropdownMenu.Item
                             className="popup-item"
                             onSelect={() => {
-                              setTitle(threadTitle(entry).slice(0, 120))
+                              setTitle(threadTitle(entry, t).slice(0, 120))
                               setEditing(entry)
                             }}
                           >
-                            重命名
+                            {t('重命名')}
                           </DropdownMenu.Item>
                           <DropdownMenu.Item
                             className="popup-item"
@@ -109,20 +112,20 @@ export function ChatHistory({
                               void chat.updateThread(entry.id, { pinned: !entry.pinned })
                             }
                           >
-                            {entry.pinned ? '取消置顶' : '置顶'}
+                            {entry.pinned ? t('取消置顶') : t('置顶')}
                           </DropdownMenu.Item>
                           <DropdownMenu.Item
                             className="popup-item"
                             onSelect={() => void chat.updateThread(entry.id, { archived: true })}
                           >
-                            归档
+                            {t('归档')}
                           </DropdownMenu.Item>
                           <DropdownMenu.Item
                             className="popup-item popup-item--destructive"
                             disabled={!chat.canManage}
                             onSelect={() => onDeleteThread(entry)}
                           >
-                            删除
+                            {t('删除')}
                             <Trash2 size={14} />
                           </DropdownMenu.Item>
                         </DropdownMenu.Content>
@@ -143,7 +146,7 @@ export function ChatHistory({
         <Dialog.Portal>
           <Dialog.Overlay className="dialog-backdrop" />
           <Dialog.Content className="dialog-panel dialog-compact" aria-describedby={undefined}>
-            <Dialog.Title>重命名对话</Dialog.Title>
+            <Dialog.Title>{t('重命名对话')}</Dialog.Title>
             <form
               onSubmit={async event => {
                 event.preventDefault()
@@ -152,7 +155,7 @@ export function ChatHistory({
               }}
             >
               <input
-                aria-label="对话标题"
+                aria-label={t('对话标题')}
                 value={title}
                 maxLength={120}
                 onChange={event => setTitle(event.target.value)}
@@ -160,17 +163,17 @@ export function ChatHistory({
               />
               {chat.storageIssue && (
                 <p className="form-error" role="alert">
-                  {chat.storageIssue}
+                  {t(chat.storageIssue)}
                 </p>
               )}
               <div className="dialog-actions">
                 <Dialog.Close asChild>
                   <button className="secondary-button" type="button">
-                    取消
+                    {t('取消')}
                   </button>
                 </Dialog.Close>
                 <button className="action" disabled={updatingThread || !title.trim()}>
-                  保存
+                  {t('保存')}
                 </button>
               </div>
             </form>

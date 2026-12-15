@@ -1,3 +1,4 @@
+import { useTranslation } from '../../i18n'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { Mic } from 'lucide-react'
 import type { VoiceKeyEvent } from '../../../shared/backend'
@@ -58,6 +59,7 @@ export function VoiceInput({
   binding: string
   onTranscript: (text: string) => void
 }) {
+  const t = useTranslation()
   const active = useRef<VoiceAttempt | null>(null)
   const [stage, setStage] = useState<'idle' | 'opening' | 'recording' | 'transcribing'>('idle')
   const [error, setError] = useState('')
@@ -176,12 +178,14 @@ export function VoiceInput({
     }
   }, [transcript, blocked, available])
 
-  const title = available ? `按住说话 · ${binding}` : '语音输入需要配置 DeepSeek 官方 API'
+  const title = available
+    ? `${t('按住说话 · ')}${binding}`
+    : t('语音输入需要配置 DeepSeek 官方 API')
   const label = {
-    idle: '语音',
-    opening: '打开麦克风…',
-    recording: '录音中',
-    transcribing: '转写中',
+    idle: t('语音'),
+    opening: t('打开麦克风…'),
+    recording: t('录音中'),
+    transcribing: t('转写中'),
   }[stage]
   return (
     <>
@@ -216,7 +220,7 @@ export function VoiceInput({
       </button>
       {error && (
         <span className="voice-error" role="alert">
-          {error}
+          {t(error)}
         </span>
       )}
     </>

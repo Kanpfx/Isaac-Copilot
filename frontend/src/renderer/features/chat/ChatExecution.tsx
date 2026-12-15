@@ -1,3 +1,4 @@
+import { useTranslation } from '../../i18n'
 import { Brain, ChevronDown, Search } from 'lucide-react'
 import type { ReplyStep, ReplyToolCall } from '../../../shared/chat'
 import { AgentAvatar } from '../../Artwork'
@@ -42,6 +43,7 @@ function toolInvocation({ name, arguments: raw }: ReplyToolCall) {
 }
 
 export function ChatExecution({ activity, execution, outcome }: MessageDetails) {
+  const t = useTranslation()
   const duration = execution?.duration_ms
   if (!activity && duration === undefined) return null
   const steps = execution?.steps ?? []
@@ -50,9 +52,9 @@ export function ChatExecution({ activity, execution, outcome }: MessageDetails) 
   const summary =
     duration === undefined
       ? activity
-      : `耗时 ${(duration / 1000).toFixed(1)} 秒 · 调用工具 ${toolCount} 次`
+      : `${t('耗时 ')}${(duration / 1000).toFixed(1)}${t(' 秒 · 调用工具 ')}${toolCount}${t(' 次')}`
   const finalStep =
-    outcome === 'failed' ? '执行中断' : outcome === 'stopped' ? '已停止生成' : '生成回复'
+    outcome === 'failed' ? t('执行中断') : outcome === 'stopped' ? t('已停止生成') : t('生成回复')
   return (
     <details className="execution" key={activity ? 'running' : 'finished'} open={Boolean(activity)}>
       <summary>
@@ -67,7 +69,7 @@ export function ChatExecution({ activity, execution, outcome }: MessageDetails) 
             <details className="execution-section" key={index}>
               <summary>
                 <Brain size={15} />
-                进行了思考
+                {t('进行了思考')}
                 <ChevronDown className="disclosure-icon" size={14} />
               </summary>
               <div className="execution-content execution-reasoning">
@@ -79,11 +81,11 @@ export function ChatExecution({ activity, execution, outcome }: MessageDetails) 
               <summary>
                 <Search size={15} />
                 {group.tools.every(tool => tool.name === 'get_game_state')
-                  ? '读取了游戏状态'
-                  : '检索了信息'}
+                  ? t('读取了游戏状态')
+                  : t('检索了信息')}
                 <ChevronDown className="disclosure-icon" size={14} />
               </summary>
-              <ul className="execution-content execution-tools" aria-label="工具调用">
+              <ul className="execution-content execution-tools" aria-label={t('工具调用')}>
                 {group.tools.map((tool, index) => (
                   <li key={index}>
                     <code>{toolInvocation(tool)}</code>

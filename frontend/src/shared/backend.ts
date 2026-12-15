@@ -75,7 +75,7 @@ export interface DesktopApi {
   loadConnections(): Promise<ConnectionSettings>
   saveConnection(update: ConnectionUpdate): Promise<ConnectionSaveResult>
   testModelConnection(target: ModelProbe): Promise<ModelConnectionResult>
-  selectGameDirectory(): Promise<string | null>
+  selectGameDirectory(title: string): Promise<string | null>
   getGameMod(): Promise<GameMod>
   installGameMod(directory: string): Promise<GameMod>
   getKnowledgeStatus(): Promise<KnowledgeStatus>
@@ -88,6 +88,7 @@ export interface DesktopApi {
     onEvent: (event: ChatEvent) => void,
     reasoning?: ReasoningMode,
     webSearch?: boolean,
+    language?: 'en' | 'zh-CN',
   ): Promise<ChatRunResult>
   stopChatMessage(id: string): void
   onVoiceKey(listener: (event: VoiceKeyEvent) => void): () => void

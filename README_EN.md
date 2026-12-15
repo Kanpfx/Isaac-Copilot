@@ -4,7 +4,7 @@
 
 <h1 align="center">Isaac Copilot</h1>
 
-<p align="center">A Chinese-language desktop assistant for The Binding of Isaac. Look up items, ask about game mechanics, and get advice based on your current run.</p>
+<p align="center">A desktop assistant in English and Simplified Chinese for The Binding of Isaac. Look up items, ask about game mechanics, and get advice based on your current run.</p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/Agent-Pydantic%20AI%202.77.0-8B6CCF?style=flat-square" alt="Pydantic AI 2.77.0">
@@ -67,18 +67,18 @@
 
 ### 1. Download the installer
 
-Download the v0.2.0 Windows x64 installer `Issac Agent_0.2.0_x64-setup.exe` from [GitHub Releases](https://github.com/Kanpfx/Isaac-Copilot/releases). Run the installer and launch **Issac Agent**.
+Download the v0.2.1 Windows x64 installer `Issac Agent_0.2.1_x64-setup.exe` from [GitHub Releases](https://github.com/Kanpfx/Isaac-Copilot/releases). Run the installer and launch **Issac Agent**.
 
 ### 2. Install the optional Bridge Mod and Wiki database
 
-Open **设置 → 游戏与数据** (Settings → Game & Data).
+Open **Settings → Game & data**.
 
-- **Install the Bridge Mod.** The Bridge reads the current run in Repentance and Repentance+. If the app cannot find your game directory, click **选择目录** (Select directory) and choose the folder containing `isaac-ng.exe`. Select **安装 Bridge → 同意并安装** (Install Bridge → Agree and install), enable **Isaac Agent Bridge** in the game's **Mods** menu, and restart the game. After starting a run, select **测试连接** (Test connection) in the app.
-- **Install the Wiki database.** To enable local lookup and citations, select **下载数据库** (Download database). The app handles installation.
+- **Install the Bridge Mod.** The Bridge reads the current run in Repentance and Repentance+. If the app cannot find your game directory, click **Browse** and choose the folder containing `isaac-ng.exe`. Select **Install Bridge → Accept and install**, enable **Isaac Agent Bridge** in the game's **Mods** menu, and restart the game. After starting a run, select **Test connection** in the app.
+- **Install the Wiki database.** To enable local lookup and citations, select **Download database**. The app handles installation.
 
 ### 3. Configure a model
 
-Open **设置 → 模型服务** (Settings → Model Services), select a provider, and enter your API key. The Base URL is filled in automatically for DeepSeek and OpenRouter.
+Open **Settings → Models**, select a provider, and enter your API key. The Base URL is filled in automatically for DeepSeek and OpenRouter.
 
 | Service | Model ID | Setup reference |
 | --- | --- | --- |
@@ -86,13 +86,13 @@ Open **设置 → 模型服务** (Settings → Model Services), select a provide
 | OpenRouter | The `provider/model` ID shown on the model page | [Quickstart](https://openrouter.ai/docs/quickstart) |
 | Custom | The model ID provided by the service | Enter the Base URL specified by the service |
 
-DeepSeek is prefilled with `deepseek-flash`. To use another model, click **+** to add its model ID. Use **测试** (Test) on the corresponding row to check the connection, then select **保存配置** (Save settings). When you first save a valid provider configuration, the app selects the first model in that provider's list. You can switch models later using the radio buttons.
+DeepSeek is prefilled with `deepseek-flash`. To use another model, click **+** to add its model ID. Use **Test** on the corresponding row to check the connection, then select **Save settings**. When you first save a valid provider configuration, the app selects the first model in that provider's list. You can switch models later using the radio buttons.
 
 Custom services must be compatible with the OpenAI Chat Completions API and support streaming responses and tool calling. Remote URLs require HTTPS. Local loopback URLs can use HTTP. For a local service without authentication, enter a placeholder it accepts in the API key field.
 
 ### 4. Adjust other settings
 
-Adjust the theme under **设置 → 外观与资料** (Settings → Appearance & Profile). Adjust response detail, interaction style, available reasoning options, and the voice shortcut under **设置 → 对话偏好** (Settings → Conversation Preferences).
+The interface and replies follow your system language by default. Choose English or 简体中文 under **Settings → General → Language / 语言** (设置 → 常规 → 语言 / Language). You can also change the theme there. Adjust response detail, interaction style, available reasoning options, and the voice shortcut under **Settings → Chat**.
 
 ## License and acknowledgments
 

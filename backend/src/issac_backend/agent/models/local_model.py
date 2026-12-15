@@ -5,9 +5,11 @@ from json import dumps
 from pydantic_ai.messages import ModelMessage, ToolReturnPart, UserPromptPart
 from pydantic_ai.models.function import AgentInfo, DeltaToolCall
 
+from ..instructions import ENGLISH_PROMPT
+
 
 async def local_model(
-    messages: list[ModelMessage], _info: AgentInfo
+    messages: list[ModelMessage], info: AgentInfo
 ) -> AsyncGenerator[str | dict[int, DeltaToolCall], None]:
     tool_result = next(
         (part for part in messages[-1].parts if isinstance(part, ToolReturnPart)), None
@@ -23,11 +25,25 @@ async def local_model(
         if isinstance(part, UserPromptPart) and isinstance(part.content, str)
     )
     excerpt = latest_prompt[:80] + ("…" if len(latest_prompt) > 80 else "")
+    english = ENGLISH_PROMPT in (info.instructions or "")
     await sleep(0.35)
-    yield f"我收到了你的问题「{excerpt}」。\n\n"
+    yield (
+        f"You asked “{excerpt}”\n\n"
+        if english
+        else f"我收到了你的问题「{excerpt}」。\n\n"
+    )
     await sleep(0.55)
-    yield "这轮由本地受控模型运行。"
+    yield (
+        "This reply comes from the local demo model."
+        if english
+        else "这轮由本地受控模型运行。"
+    )
     await sleep(0.55)
-    yield f"\n\n游戏状态\n\n```json\n{dumps(tool_result.content, ensure_ascii=False, indent=2)}\n```"
+    heading = "Game state" if english else "游戏状态"
+    yield f"\n\n{heading}\n\n```json\n{dumps(tool_result.content, ensure_ascii=False, indent=2)}\n```"
     await sleep(0.55)
-    yield "\n\n当前可以体验工具调用、流式回复和对话恢复。"
+    yield (
+        "\n\nTry tool calls, streamed replies and chat recovery."
+        if english
+        else "\n\n当前可以体验工具调用、流式回复和对话恢复。"
+    )
